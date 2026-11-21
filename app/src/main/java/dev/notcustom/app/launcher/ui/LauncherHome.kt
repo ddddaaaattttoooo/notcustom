@@ -1111,7 +1111,8 @@ private fun HomePager(
         pageCount = { safeCount }
     )
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { viewModel.setCurrentPage(it) }
+        // settledPage, not currentPage: reporting mid-animation restarted the effect below and left the pager stuck between pages.
+        snapshotFlow { pagerState.settledPage }.collect { viewModel.setCurrentPage(it) }
     }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage + pagerState.currentPageOffsetFraction }
@@ -1119,7 +1120,9 @@ private fun HomePager(
     }
     LaunchedEffect(currentPage, safeCount) {
         val target = currentPage.coerceIn(0, safeCount - 1)
-        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+        if (pagerState.currentPage != target || pagerState.currentPageOffsetFraction != 0f) {
+            pagerState.animateScrollToPage(target)
+        }
     }
     val beyond = (homeDrag?.sourcePage ?: widgetDrag?.sourcePage)?.let {
         (kotlin.math.abs(pagerState.currentPage - it) + 1)
