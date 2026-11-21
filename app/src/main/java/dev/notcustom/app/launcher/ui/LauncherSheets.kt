@@ -595,7 +595,7 @@ fun LauncherSettingsScreen(
                             }
                             SwitchRow("THEMED ICONS", state.config.themedIcons) { viewModel.setThemedIcons(it) }
                             Text(
-                                "Like Pixel: apps that support it get a light-on-dark icon. Android 13 or newer, system icons only.",
+                                "Light-on-dark icons like Pixel, for every app. Apps without their own themed icon get one made from their normal icon.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted
                             )

@@ -106,7 +106,7 @@ class IconLoader(context: Context) {
                 ?: runCatching { pm.getActivityIcon(app.component) }.getOrNull()
                 ?: runCatching { pm.getApplicationIcon(app.packageName) }.getOrNull()
                 ?: return@withPermit null
-            val shown = if (themedNow) themedIcon(drawable) ?: drawable else drawable
+            val shown = if (themedNow) themedIcon(drawable) else drawable
             val badged = runCatching { pm.getUserBadgedIcon(shown, app.user) }
                 .getOrNull() ?: drawable
             val bitmap = runCatching {
@@ -187,24 +187,61 @@ class IconLoader(context: Context) {
     private fun cacheKey(appKey: String, pack: String?, themed: Boolean): String =
         "${pack.orEmpty()}:${if (themed) "t" else ""}:$appKey"
 
-    /** Android 13+ themed icon: the app's monochrome layer in light grey on a dark circle. Null if the app has none. */
-    private fun themedIcon(drawable: android.graphics.drawable.Drawable): android.graphics.drawable.Drawable? {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return null
-        val mono = (drawable as? android.graphics.drawable.AdaptiveIconDrawable)?.monochrome ?: return null
+    /**
+     * Themed icon: light-on-dark like Pixel. Uses the app's Android 13 monochrome layer when it has one; otherwise
+     * makes one, so every app matches: an adaptive icon's foreground becomes a light silhouette, an old-style icon
+     * turns greyscale inside the circle.
+     */
+    private fun themedIcon(drawable: android.graphics.drawable.Drawable): android.graphics.drawable.Drawable {
         val size = ICON_PX
         val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1C1C1E.toInt() }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        val adaptive = drawable as? android.graphics.drawable.AdaptiveIconDrawable
+        val mono = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) adaptive?.monochrome else null
         // Adaptive layers are 108dp with the middle 72dp visible, so draw the layer 1.5x and centred.
         val bleed = size / 4
-        mono.mutate().apply {
-            setTint(0xFFF4F4F2.toInt())
-            setBounds(-bleed, -bleed, size + bleed, size + bleed)
-            draw(canvas)
+        val layer = mono ?: adaptive?.foreground
+        if (layer != null) {
+            layer.mutate().apply {
+                // Tinting keeps only the layer's shape: the app's own mono icon, or its foreground's silhouette.
+                setTint(0xFFF4F4F2.toInt())
+                setTintMode(android.graphics.PorterDuff.Mode.SRC_IN)
+                setBounds(-bleed, -bleed, size + bleed, size + bleed)
+                draw(canvas)
+            }
+        }
+        // A foreground that fills the whole icon makes a plain white disc; greyscale says more for those apps.
+        if (layer == null || (mono == null && lightCoverage(bitmap) > 0.7f)) {
+            canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR)
+            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+            val inset = if (adaptive != null) 0 else size / 5
+            val grey = android.graphics.ColorMatrix().apply { setSaturation(0f) }
+            drawable.mutate().apply {
+                colorFilter = android.graphics.ColorMatrixColorFilter(grey)
+                setBounds(inset, inset, size - inset, size - inset)
+                draw(canvas)
+            }
         }
         return android.graphics.drawable.BitmapDrawable(appContext.resources, bitmap)
     }
 }
 
 private const val ICON_PX = 168
+
+/** Share of the icon circle covered by light pixels (sampled), to spot silhouettes that became solid discs. */
+private fun lightCoverage(bitmap: android.graphics.Bitmap): Float {
+    val size = bitmap.width
+    var inside = 0
+    var light = 0
+    val r = size / 2f
+    for (y in 0 until size step 6) for (x in 0 until size step 6) {
+        val dx = x - r
+        val dy = y - r
+        if (dx * dx + dy * dy > r * r * 0.8f) continue
+        inside++
+        if (android.graphics.Color.red(bitmap.getPixel(x, y)) > 200) light++
+    }
+    return if (inside == 0) 0f else light.toFloat() / inside
+}
