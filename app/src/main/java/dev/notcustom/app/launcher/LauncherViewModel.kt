@@ -1554,6 +1554,42 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val pendingCardSizes = HashMap<Int, WidgetSize>()
 
+    fun renameApp(app: LauncherApp, name: String) {
+        val trimmed = name.trim()
+        prefs.labelOverrides = if (trimmed.isEmpty()) prefs.labelOverrides - app.key
+        else prefs.labelOverrides + (app.key to trimmed)
+        reload()
+    }
+
+    fun setCustomIcon(app: LauncherApp, uri: android.net.Uri) {
+        val context = getApplication<Application>()
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+                    val bitmap = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                        decoder.setTargetSize(192, 192)
+                        decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                    val file = icons.customIconFile(app.key)
+                    file.parentFile?.mkdirs()
+                    file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                }.isSuccess
+            }
+            if (!ok) return@launch showMessage("Couldn't use that image")
+            icons.clear()
+            _state.update { it.copy(iconRevision = it.iconRevision + 1) }
+        }
+    }
+
+    fun resetIcon(app: LauncherApp) {
+        icons.customIconFile(app.key).delete()
+        icons.clear()
+        _state.update { it.copy(iconRevision = it.iconRevision + 1) }
+    }
+
+    fun hasCustomIcon(app: LauncherApp) = icons.customIconFile(app.key).exists()
+
     /** Apps installed in the last 3 days and not opened yet. */
     private fun newApps(apps: List<LauncherApp>): Set<String> {
         val since = System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000
@@ -2347,13 +2383,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val collator = Collator.getInstance()
         val result = ArrayList<LauncherApp>()
         val categoryCache = HashMap<String, Pair<String, Boolean>>()
+        val labels = prefs.labelOverrides
         users.forEach { user ->
             runCatching {
                 launcherApps.getActivityList(null, user).forEach { info ->
                     val component = info.componentName ?: return@forEach
                     // NotCustom itself is reached from Home settings, not as an app icon.
                     if (component.packageName == context.packageName) return@forEach
-                    val label = info.label?.toString()?.takeIf { it.isNotBlank() }
+                    // Same key as LauncherApp.key, so renames survive reloads.
+                    val label = labels["${component.flattenToString()}#${user.hashCode()}"]
+                        ?: info.label?.toString()?.takeIf { it.isNotBlank() }
                         ?: component.packageName
                     val cached = categoryCache[component.packageName]
                     val appInfo: ApplicationInfo? = if (cached != null) {

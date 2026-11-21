@@ -68,6 +68,14 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getBoolean("live_icons", true)
         set(value) = prefs.edit().putBoolean("live_icons", value).apply()
 
+    /** Names the user gave apps, by app key. */
+    var labelOverrides: Map<String, String>
+        get() = runCatching {
+            val json = JSONObject(prefs.getString("label_overrides", null) ?: return emptyMap())
+            json.keys().asSequence().associateWith { json.optString(it) }.filterValues { it.isNotBlank() }
+        }.getOrDefault(emptyMap())
+        set(value) = prefs.edit().putString("label_overrides", JSONObject(value as Map<*, *>).toString()).apply()
+
     var drawerMode: DrawerMode
         get() = runCatching {
             DrawerMode.valueOf(prefs.getString("drawer_mode", null) ?: DrawerMode.GRID.name)
@@ -418,7 +426,7 @@ class LauncherPrefs(context: Context) {
             "columns" to Int::class, "rows" to Int::class, "icon_size" to Int::class, "page_count" to Int::class,
             "current_page" to Int::class, "labels" to Boolean::class, "search" to Boolean::class,
             "clock_24_hour" to Boolean::class, "monochrome" to Boolean::class,
-            "themed_icons" to Boolean::class, "show_events" to Boolean::class, "live_icons" to Boolean::class,
+            "themed_icons" to Boolean::class, "show_events" to Boolean::class, "live_icons" to Boolean::class, "label_overrides" to String::class,
             // Old backups have no grid_version, so their slots get migrated after a restore.
             "grid_version" to Int::class,
             "at_a_glance_style" to String::class, "drawer_mode" to String::class,

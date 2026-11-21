@@ -102,6 +102,30 @@ fun AppMenuSheet(
     state: LauncherState,
     viewModel: LauncherViewModel
 ) {
+    var renaming by remember(app.key) { mutableStateOf(false) }
+    val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { viewModel.setCustomIcon(app, it) }
+    }
+    if (renaming) {
+        var name by remember(app.key) { mutableStateOf(app.label) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { renaming = false },
+            containerColor = Surface1,
+            title = { Text("RENAME", style = MaterialTheme.typography.labelSmall, color = Muted) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    placeholder = { Text("Leave empty for the original name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { renaming = false; viewModel.renameApp(app, name) }) { Text("SAVE") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text("CANCEL") } }
+        )
+    }
     ModalBottomSheet(
         onDismissRequest = viewModel::dismissMenu,
         containerColor = Surface0,
@@ -186,6 +210,11 @@ fun AppMenuSheet(
             }
             if (app.isApp && viewModel.widgetChoices(app.packageName).isNotEmpty()) {
                 MenuAction("ADD WIDGET") { viewModel.openWidgetPicker(app.packageName) }
+            }
+            if (app.isApp) {
+                MenuAction("RENAME") { renaming = true }
+                MenuAction("CHANGE ICON") { iconPicker.launch("image/*") }
+                if (viewModel.hasCustomIcon(app)) MenuAction("RESET ICON") { viewModel.resetIcon(app) }
             }
             if (app.isApp) MenuAction("HIDE APP") { viewModel.hide(app) }
             if (app.folderId == null) MenuAction("APP INFO") { viewModel.appInfo(app) }

@@ -88,7 +88,13 @@ class IconLoader(context: Context) {
         }.sortedBy { it.label.lowercase() }
     }
 
+    /** Where a user-picked icon for [appKey] is stored. */
+    fun customIconFile(appKey: String) = java.io.File(appContext.filesDir, "icons/${appKey.hashCode().toUInt()}.png")
+
     suspend fun load(app: LauncherApp): ImageBitmap? = withContext(Dispatchers.IO) {
+        customIconFile(app.key).takeIf { it.exists() }?.let { file ->
+            android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap()?.let { return@withContext it }
+        }
         val pack = selectedPack
         val themedNow = themed && pack == null
         val key = cacheKey(app.key, pack, themedNow)
