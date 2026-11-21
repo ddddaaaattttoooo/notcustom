@@ -107,3 +107,5 @@ fun migrateSlot(slot: Int, columns: Int, oldRows: Int = 5, newRows: Int = HOME_R
     val page = slot / (columns * oldRows)
     return page * columns * newRows + slot % (columns * oldRows)
 }
+
+const val MAX_SUGGESTIONS = 6

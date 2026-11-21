@@ -56,6 +56,14 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getBoolean("show_events", false)
         set(value) = prefs.edit().putBoolean("show_events", value).apply()
 
+    /** How often each app was opened from NotCustom, for the drawer's SUGGESTED row. Stays on the phone. */
+    var launchCounts: Map<String, Int>
+        get() = runCatching {
+            val json = JSONObject(prefs.getString("launch_counts", null) ?: return emptyMap())
+            json.keys().asSequence().associateWith { json.optInt(it) }
+        }.getOrDefault(emptyMap())
+        set(value) = prefs.edit().putString("launch_counts", JSONObject(value as Map<*, *>).toString()).apply()
+
     var drawerMode: DrawerMode
         get() = runCatching {
             DrawerMode.valueOf(prefs.getString("drawer_mode", null) ?: DrawerMode.GRID.name)

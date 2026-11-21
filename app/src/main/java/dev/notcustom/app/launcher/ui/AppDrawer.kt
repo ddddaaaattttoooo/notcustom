@@ -217,7 +217,26 @@ fun AppDrawer(
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        if (state.search.isBlank()) Text(
+                        val suggested = state.suggested.take(state.config.columns)
+                        if (state.search.isBlank() && suggested.isNotEmpty()) {
+                            Text("SUGGESTED", style = MaterialTheme.typography.labelSmall, color = Muted)
+                            Spacer(Modifier.height(6.dp))
+                            Row(Modifier.fillMaxWidth()) {
+                                suggested.forEach { app ->
+                                    AppCell(
+                                        app,
+                                        state.config,
+                                        viewModel,
+                                        modifier = Modifier.weight(1f),
+                                        showLabel = state.config.showLabels,
+                                        fromHome = false,
+                                        dragEnabled = false,
+                                        iconPackKey = state.iconPack
+                                    )
+                                }
+                                repeat(state.config.columns - suggested.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        } else if (state.search.isBlank()) Text(
                             "Long-press and drag onto Home. Long-press without moving for options.",
                             style = MaterialTheme.typography.labelSmall,
                             color = Muted

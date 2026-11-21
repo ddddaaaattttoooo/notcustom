@@ -66,6 +66,7 @@ data class LauncherState(
     val menuApp: LauncherApp? = null,
     val settingsOpen: Boolean = false,
     val nothingCards: List<NothingCards.Meta> = emptyList(),
+    val suggested: List<LauncherApp> = emptyList(),
     val homeMenuOpen: Boolean = false,
     val widgets: List<Int> = emptyList(),
     val widgetSizes: Map<Int, WidgetSize> = emptyMap(),
@@ -226,7 +227,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         drawerMode = prefs.drawerMode,
                         iconPacks = iconPacks,
                         iconPack = iconPack,
-                        iconRevision = it.iconRevision + 1
+                        iconRevision = it.iconRevision + 1,
+                        suggested = suggestions(apps, hidden)
                     )
                 }
                 val byComponent = primaryByComponent(apps)
@@ -498,6 +500,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (launched) {
             awaitingReturn = true
             lastLaunch = LaunchRecord(app, bounds, fromHome)
+            if (app.isApp) {
+                val counts = prefs.launchCounts
+                prefs.launchCounts = counts + (app.key to (counts[app.key] ?: 0) + 1)
+                _state.update { it.copy(suggested = suggestions(it.apps, it.hidden)) }
+            }
         }
         _state.update {
             it.copy(drawerOpen = false, menuApp = null, search = "", homeMenuOpen = false, openFolder = null)
@@ -1539,6 +1546,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val pendingCardSizes = HashMap<Int, WidgetSize>()
+
+    /** Most-opened visible apps, best first. */
+    // shortcut: plain open counts with no time decay, so an app used a lot long ago stays; weight by recency if that bothers people
+    private fun suggestions(apps: List<LauncherApp>, hidden: Set<String>): List<LauncherApp> {
+        val counts = prefs.launchCounts
+        return apps.filter { it.packageName !in hidden && (counts[it.key] ?: 0) > 0 }
+            .sortedByDescending { counts[it.key] }
+            .take(MAX_SUGGESTIONS)
+    }
 
     fun resumeNothingCards() {
         NothingCards.setPaused(getApplication(), false)
