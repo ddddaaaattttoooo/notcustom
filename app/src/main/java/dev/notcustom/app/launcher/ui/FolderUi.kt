@@ -102,7 +102,7 @@ private fun MiniIcon(
         value = viewModel.loadIcon(app)
     }
     Box(Modifier.size(size)) {
-        AppIcon(icon, size.value.toInt(), monochrome)
+        AppIconOrLive(app, icon, size.value.toInt(), monochrome, viewModel)
     }
 }
 

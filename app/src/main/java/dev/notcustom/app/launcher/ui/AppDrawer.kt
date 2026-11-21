@@ -547,7 +547,7 @@ private fun DrawerListRow(
             .padding(horizontal = 13.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIcon(icon, 42, false)
+        AppIconOrLive(app, icon, 42, false, viewModel)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(app.label, style = MaterialTheme.typography.bodyMedium, color = Paper)

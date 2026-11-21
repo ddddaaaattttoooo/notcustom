@@ -615,6 +615,14 @@ fun liveIconKind(packageName: String): LiveIconKind? = when (packageName) {
 }
 
 /** Calendar showing today's date, or a clock with the real time, in NotCustom's monochrome look. */
+/** The app's icon, or its live Calendar/Clock icon when LIVE ICONS is on. */
+@Composable
+fun AppIconOrLive(app: dev.notcustom.app.launcher.LauncherApp, icon: ImageBitmap?, sizeDp: Int, monochrome: Boolean, viewModel: dev.notcustom.app.launcher.LauncherViewModel) {
+    val liveIcons = viewModel.state.collectAsState().value.config.liveIcons
+    val live = if (liveIcons) liveIconKind(app.packageName) else null
+    if (live != null) LiveIcon(live, sizeDp) else AppIcon(icon, sizeDp, monochrome)
+}
+
 @Composable
 fun LiveIcon(kind: LiveIconKind, sizeDp: Int) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
