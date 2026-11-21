@@ -79,12 +79,19 @@ data class LauncherConfig(
     val atAGlanceStyle: AtAGlanceStyle = AtAGlanceStyle.CLOCK,
     val monochrome: Boolean = false,
     val themedIcons: Boolean = false,
-    val showEvents: Boolean = false
+    val showEvents: Boolean = false,
+    val rows: Int = 6
 )
 
-/** Slot stride per page; one more than the visible rows. Changing it needs a slot migration (see migrateSlot). */
-const val HOME_ROWS = 7
-const val HOME_GRID_ROWS = HOME_ROWS - 1
+const val MIN_HOME_GRID_ROWS = 4
+const val MAX_HOME_GRID_ROWS = 8
+/** Slot stride per page; one more than the most visible rows. Changing it needs a slot migration (see migrateSlot). */
+const val HOME_ROWS = 9 // MAX_HOME_GRID_ROWS + 1
+
+/** Visible Home rows, from the user's ROWS setting. */
+// shortcut: a global read by the grid code instead of threading rows through every call; set before each reload, which recomposes Home
+@Volatile var homeGridRows = 6
+val HOME_GRID_ROWS: Int get() = homeGridRows
 const val MAX_DOCK_ITEMS = 5
 const val MAX_HOME_PAGES = 12
 

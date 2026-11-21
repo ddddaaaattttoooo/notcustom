@@ -16,6 +16,10 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getInt("columns", 4).coerceIn(3, 6)
         set(value) = prefs.edit().putInt("columns", value.coerceIn(3, 6)).apply()
 
+    var rows: Int
+        get() = prefs.getInt("rows", 6).coerceIn(MIN_HOME_GRID_ROWS, MAX_HOME_GRID_ROWS)
+        set(value) = prefs.edit().putInt("rows", value.coerceIn(MIN_HOME_GRID_ROWS, MAX_HOME_GRID_ROWS)).apply()
+
     var iconSize: Int
         get() = prefs.getInt("icon_size", 56).coerceIn(40, 76)
         set(value) = prefs.edit().putInt("icon_size", value.coerceIn(40, 76)).apply()
@@ -205,7 +209,8 @@ class LauncherPrefs(context: Context) {
         atAGlanceStyle = atAGlanceStyle,
         monochrome = monochrome,
         themedIcons = themedIcons,
-        showEvents = showEvents
+        showEvents = showEvents,
+        rows = rows
     )
 
     /** Home layout and settings as JSON. Widgets are left out: their ids only exist in this install. */
@@ -247,10 +252,13 @@ class LauncherPrefs(context: Context) {
 
     /** One-time move of saved Home slots to the 6-row grid, so apps stay where they were. */
     fun migrateGrid() {
-        if (prefs.getInt("grid_version", 1) >= 2) return
+        val version = prefs.getInt("grid_version", 1)
+        if (version >= 3) return
+        // v1 (0.4.2 and older) used 5 rows per page; v2 was a 7-row test build.
+        val oldRows = if (version == 1) 5 else 7
         val columns = columns
-        pinPositions = pinPositions.mapValues { (_, slot) -> migrateSlot(slot, columns) }
-        prefs.edit().putInt("grid_version", 2).apply()
+        pinPositions = pinPositions.mapValues { (_, slot) -> migrateSlot(slot, columns, oldRows) }
+        prefs.edit().putInt("grid_version", 3).apply()
     }
 
     fun clearLayout() {
@@ -394,7 +402,7 @@ class LauncherPrefs(context: Context) {
 
     private companion object {
         val BACKUP_KEYS = mapOf(
-            "columns" to Int::class, "icon_size" to Int::class, "page_count" to Int::class,
+            "columns" to Int::class, "rows" to Int::class, "icon_size" to Int::class, "page_count" to Int::class,
             "current_page" to Int::class, "labels" to Boolean::class, "search" to Boolean::class,
             "clock_24_hour" to Boolean::class, "monochrome" to Boolean::class,
             "themed_icons" to Boolean::class, "show_events" to Boolean::class,

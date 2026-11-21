@@ -3,6 +3,8 @@ package dev.notcustom.app.launcher.ui
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.activity.compose.BackHandler
+import dev.notcustom.app.launcher.MAX_HOME_GRID_ROWS
+import dev.notcustom.app.launcher.MIN_HOME_GRID_ROWS
 import dev.notcustom.app.launcher.isDefaultHome
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -350,7 +352,7 @@ fun HomeMenuSheet(state: LauncherState, viewModel: LauncherViewModel) {
 /** Settings pages, Pixel style: a list on the first screen, one page per topic. */
 private enum class SettingsPage(val title: String, val summary: String) {
     MAIN("Settings", ""),
-    HOME("Home screen", "Grid, icon size, pages, labels and search bar"),
+    HOME("Home screen", "Columns, rows, icon size, pages, labels and search bar"),
     ICONS("Icons", "Icon pack, themed and monochrome icons"),
     GLANCE("At a Glance", "Clock, battery, alarm and calendar events"),
     DRAWER("App drawer", "Hidden apps"),
@@ -511,6 +513,13 @@ fun LauncherSettingsScreen(
                                 range = 3f..6f,
                                 steps = 3
                             ) { viewModel.setColumns(it.roundToInt()) }
+
+                    SettingSlider(
+                        label = "ROWS",
+                        value = state.config.rows.toFloat(),
+                        range = MIN_HOME_GRID_ROWS.toFloat()..MAX_HOME_GRID_ROWS.toFloat(),
+                        steps = MAX_HOME_GRID_ROWS - MIN_HOME_GRID_ROWS - 1
+                    ) { viewModel.setRows(it.roundToInt()) }
 
                             SettingSlider(
                                 label = "ICON SIZE",

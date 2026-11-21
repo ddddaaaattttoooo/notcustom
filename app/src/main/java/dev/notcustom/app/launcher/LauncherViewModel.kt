@@ -166,6 +166,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun reload() {
         prefs.migrateGrid()
+        homeGridRows = prefs.rows
         viewModelScope.launch {
             val appsJob = async(Dispatchers.IO) { loadApps() }
             val shortcutsJob = async(Dispatchers.IO) { loadPinnedShortcuts() }
@@ -1382,6 +1383,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         reload()
     }
 
+    fun setRows(value: Int) {
+        val old = prefs.rows
+        prefs.rows = value
+        if (old == prefs.rows) return
+        homeGridRows = prefs.rows
+        // Apps in rows that no longer exist move to the first free slots, like a column change.
+        prefs.pinPositions = remapSlots(prefs.pinPositions, prefs.columns, prefs.columns)
+        reload()
+    }
+
     private fun remapSlots(
         positions: Map<ComponentName, Int>,
         oldColumns: Int,
@@ -1981,8 +1992,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (size == null) {
                 saved[id] = defaultWidgetSize(id)
                 changed = true
-            } else if (size.columns > columns) {
-                saved[id] = size.copy(columns = columns)
+            } else if (size.columns > columns || size.rows > HOME_GRID_ROWS) {
+                saved[id] = WidgetSize(size.columns.coerceAtMost(columns), size.rows.coerceAtMost(HOME_GRID_ROWS))
                 changed = true
             }
         }
