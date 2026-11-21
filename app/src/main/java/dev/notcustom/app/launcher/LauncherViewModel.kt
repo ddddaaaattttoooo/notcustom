@@ -660,6 +660,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             it.copy(
                 drawerOpen = true,
                 homeMenuOpen = false,
+                openFolder = null,
                 search = it.search + text,
                 focusSearch = it.focusSearch + 1
             )
@@ -1695,6 +1696,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(pinned = pinned, dock = dock, pinPositions = positions, menuApp = null) }
         pendingCardSizes[key] = WidgetSize(2, 2)
         commitWidget(key)
+        if (key in _state.value.widgets) _state.update { it.copy(message = "Big folder made") }
         // Grow from the folder's own spot instead of the first free 2x2 on the page.
         val slot = current.pinPositions[folderApp.component] ?: return
         if (slot < 0) return

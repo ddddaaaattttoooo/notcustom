@@ -1912,7 +1912,10 @@ private fun WidgetView(
                 Triple(Alignment.TopCenter, 0, -1),
                 Triple(Alignment.CenterEnd, 1, 0),
                 Triple(Alignment.BottomCenter, 0, 1)
-            ).forEach { (alignment, hx, hy) ->
+            ).filter { (_, hx, hy) ->
+                // On a 1-wide or 1-tall widget this handle would sit under the corner handle, which covers it.
+                !(hy == 1 && size.columns == 1) && !(hx == 1 && size.rows == 1)
+            }.forEach { (alignment, hx, hy) ->
                 Box(
                     Modifier
                         .align(alignment)
