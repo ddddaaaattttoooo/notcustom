@@ -316,6 +316,7 @@ fun AppDrawer(
                                     fromHome = false,
                                     dragEnabled = true,
                                     iconPackKey = state.iconPack,
+                                    isNew = app.key in state.newApps,
                                     onDragStart = { bounds ->
                                         bounds?.let { onAppDragStart?.invoke(app, it) }
                                     },

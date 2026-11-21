@@ -1567,10 +1567,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
-                    val bitmap = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                        decoder.setTargetSize(192, 192)
+                    val decoded = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                        // Keep the photo's shape: shortest side to 192px, then crop the middle square.
+                        val scale = 192f / minOf(info.size.width, info.size.height)
+                        if (scale < 1f) decoder.setTargetSize(
+                            (info.size.width * scale).toInt().coerceAtLeast(192),
+                            (info.size.height * scale).toInt().coerceAtLeast(192)
+                        )
                         decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
                     }
+                    val bitmap = android.media.ThumbnailUtils.extractThumbnail(decoded, 192, 192)
                     val file = icons.customIconFile(app.key)
                     file.parentFile?.mkdirs()
                     file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

@@ -331,6 +331,8 @@ fun AppCell(
     sourceHidden: Boolean = false,
     dragOffset: () -> Offset = { Offset.Zero },
     dragEnabled: Boolean = fromHome,
+    /** Show the drawer's NEW dot next to the label. */
+    isNew: Boolean = false,
     onDragStart: ((Rect?) -> Unit)? = null,
     onDrag: ((Offset) -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
@@ -525,7 +527,6 @@ fun AppCell(
         }
         if (showLabel) {
             Spacer(Modifier.height(6.dp))
-            val isNew = !fromHome && app.key in viewModel.state.collectAsState().value.newApps
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isNew) {
                     Box(Modifier.size(5.dp).background(NothingRed, CircleShape))

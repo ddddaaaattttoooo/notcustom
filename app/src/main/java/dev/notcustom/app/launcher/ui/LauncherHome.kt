@@ -481,7 +481,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     var triggered = false
                     var pulling = false
                     val velocity = androidx.compose.ui.input.pointer.util.VelocityTracker()
-                    while (true) {
+                    var released = false
+                    try { while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         velocity.addPosition(change.uptimeMillis, change.position)
@@ -505,6 +506,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                             viewModel.openNotificationsFromHome()
                         }
                         if (triggered) change.consume()
+                    }; released = true } finally {
+                        // A cancelled gesture must not leave the drawer stuck half-open.
+                        if (!released && pulling) { drawerPull = null; drawerReturn++ }
                     }
                     if (pulling) {
                         val flingUp = velocity.calculateVelocity().y < -1200f

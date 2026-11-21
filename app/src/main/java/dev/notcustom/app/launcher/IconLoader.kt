@@ -92,13 +92,16 @@ class IconLoader(context: Context) {
     fun customIconFile(appKey: String) = java.io.File(appContext.filesDir, "icons/${appKey.hashCode().toUInt()}.png")
 
     suspend fun load(app: LauncherApp): ImageBitmap? = withContext(Dispatchers.IO) {
-        customIconFile(app.key).takeIf { it.exists() }?.let { file ->
-            android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap()?.let { return@withContext it }
-        }
         val pack = selectedPack
         val themedNow = themed && pack == null
         val key = cacheKey(app.key, pack, themedNow)
         cache.get(key)?.let { return@withContext it }
+        customIconFile(app.key).takeIf { it.exists() }?.let { file ->
+            android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap()?.let {
+                cache.put(key, it)
+                return@withContext it
+            }
+        }
         semaphore.withPermit {
             cache.get(key)?.let { return@withPermit it }
             val density = appContext.resources.displayMetrics.densityDpi
