@@ -1064,6 +1064,7 @@ private fun HomePager(
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = beyond,
+            userScrollEnabled = !widgetPressGate.cardDown,
             modifier = Modifier.weight(1f).fillMaxWidth()
         ) { page ->
             HomePage(
@@ -1389,6 +1390,8 @@ private class WidgetDrag(val id: Int, val origin: Rect, val sourcePage: Int) {
 
 private class WidgetPressGate {
     var down = false
+    /** A finger is on a Nothing card: its own swipes (e.g. next song) win over Home page swiping. */
+    var cardDown by mutableStateOf(false)
 }
 
 private class WidgetTouchLayer(context: Context) : FrameLayout(context) {
@@ -1659,6 +1662,7 @@ private fun WidgetView(
                         pass = PointerEventPass.Initial
                     )
                     pressGate.down = true
+                    if (isCard) pressGate.cardDown = true
                     try {
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Final)
@@ -1667,6 +1671,7 @@ private fun WidgetView(
                         }
                     } finally {
                         pressGate.down = false
+                        pressGate.cardDown = false
                     }
                 }
             }
