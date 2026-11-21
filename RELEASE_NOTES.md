@@ -1,3 +1,9 @@
+## NotCustom 0.4.7-beta
+
+- MAKE BIG FOLDER now says "Big folder made" instead of "Widget added to page 1"
+- Typing on a hardware keyboard while a folder is open on Home now closes the folder before opening search
+- Narrow widgets (1 column wide or 1 row tall) no longer show an edge resize handle hidden under the corner handle
+
 ## NotCustom 0.4.6-beta
 
 - Widgets can be resized from all four sides: long-press a widget and drag any red handle (the corner handle still works too)
