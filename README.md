@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.2-beta"><img alt="Download NotCustom 0.4.2-beta" src="https://img.shields.io/badge/Download-NotCustom%200.4.2--beta-ed1c24?style=for-the-badge&logo=android&logoColor=white" /></a>
+  <a href="https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.3-beta"><img alt="Download NotCustom 0.4.3-beta" src="https://img.shields.io/badge/Download-NotCustom%200.4.3--beta-ed1c24?style=for-the-badge&logo=android&logoColor=white" /></a>
   <br />
   <a href="https://ko-fi.com/ddddaaaattttoooo"><img alt="Support NotCustom on Ko-fi" src="https://img.shields.io/badge/Support-on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" /></a>
   <a href="https://discord.gg/gr4uwUyYTG"><img alt="Join the Discord" src="https://img.shields.io/badge/Join-on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" /></a>
@@ -46,13 +46,13 @@ back any time.
 
 ## What it does
 
-- **Home:** pages, folders, a five-slot dock, and widgets you can resize.
+- **Home:** pages with a pinch-to-open overview, folders and 2x2 big folders, a 3 to 6 slot dock, widgets you can resize, and 4 to 8 rows.
 - **At a Glance:** a big clock with the date, your next calendar event, battery or next alarm.
 - **App drawer:** GRID, LIST or SMART, which sorts apps into categories like Nothing OS.
 - **Search:** apps, Android settings pages, quick maths (`12*3`) and web search.
-- **Icons:** icon packs, Pixel-style themed icons, or plain monochrome.
+- **Icons:** icon packs, themed icons for every app, live Calendar and Clock icons, or plain monochrome. Rename apps and set your own icons.
 - **Nothing widgets:** on Nothing phones, add Nothing's own widgets (music player, weather, clocks and more) straight from ADD WIDGET.
-- **Feels right:** haptics when you pick up and drop, notification dots, app shortcuts.
+- **Feels right:** a drawer that follows your finger, gestures you choose, haptics, notification dots, app shortcuts.
 - **Backup:** save your layout to a file and restore it on a new phone.
 - **System tweaks:** animation speed, font size and weight, screen timeout, auto-rotate and more.
 
@@ -62,7 +62,7 @@ Nothing widgets only work on Nothing phones. They aren't copied into NotCustom: 
 
 ## Install
 
-1. Download `NotCustom-0.4.2-beta-release.apk` from the [release page](https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.2-beta) on your phone.
+1. Download `NotCustom-0.4.3-beta-release.apk` from the [release page](https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.3-beta) on your phone.
 2. Open it and allow the install.
 3. Press **Home**, choose **NotCustom Home**, tap **Always**.
 
