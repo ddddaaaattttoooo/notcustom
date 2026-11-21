@@ -1695,6 +1695,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(pinned = pinned, dock = dock, pinPositions = positions, menuApp = null) }
         pendingCardSizes[key] = WidgetSize(2, 2)
         commitWidget(key)
+        // Grow from the folder's own spot instead of the first free 2x2 on the page.
+        val slot = current.pinPositions[folderApp.component] ?: return
+        if (slot < 0) return
+        val columns = current.config.columns
+        val inPage = slot % (columns * HOME_ROWS)
+        val column = inPage % columns
+        val row = inPage / columns
+        listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1).firstOrNull { (dx, dy) ->
+            column - dx >= 0 && row - dy >= 0 &&
+                moveWidget(key, column - dx, row - dy, slot / (columns * HOME_ROWS))
+        }
     }
 
     fun renameApp(app: LauncherApp, name: String) {
@@ -2060,17 +2071,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun resizeWidget(id: Int, columns: Int, rows: Int) {
+    /** [at] moves the widget too, for resizing from its left or top edge. */
+    fun resizeWidget(id: Int, requested: WidgetSize, at: WidgetPlacement) {
         val current = _state.value
         if (id !in current.widgets) return
         val maxColumns = current.config.columns
         val size = WidgetSize(
-            columns.coerceIn(1, maxColumns),
-            rows.coerceIn(1, HOME_GRID_ROWS)
+            requested.columns.coerceIn(1, maxColumns),
+            requested.rows.coerceIn(1, HOME_GRID_ROWS)
         )
-        if (current.widgetSizes[id] == size) return
         val existing = current.widgetPlacements[id] ?: WidgetPlacement(0, 0)
-        val placed = clampWidgetPlacement(existing, size, maxColumns)
+        if (current.widgetSizes[id] == size && existing.column == at.column && existing.row == at.row) return
+        val placed = clampWidgetPlacement(existing.copy(column = at.column, row = at.row), size, maxColumns)
         if (!widgetPlacementFree(id, placed, size, current)) {
             _state.update { it.copy(message = "That widget size does not fit there.") }
             return

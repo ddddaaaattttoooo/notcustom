@@ -89,6 +89,7 @@
             android:launchMode="singleTask"
             android:resumeWhilePausing="true"
             android:stateNotNeeded="true"
+            android:windowSoftInputMode="stateAlwaysHidden"
             android:theme="@style/Theme.NotCustom.Launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

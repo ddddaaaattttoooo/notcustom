@@ -372,6 +372,7 @@ fun AppCell(
     var iconBounds by remember { mutableStateOf<Rect?>(null) }
     var cellBounds by remember { mutableStateOf<Rect?>(null) }
     var cellScale by remember { mutableStateOf(1f) }
+    var cellCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     var suppressClickUntil by remember { mutableStateOf(0L) }
     val view = LocalView.current
 
@@ -383,6 +384,7 @@ fun AppCell(
         modifier
             .zIndex(if (isDragging) 3f else 0f)
             .onGloballyPositioned { coordinates ->
+                cellCoords = coordinates
                 val b = coordinates.boundsInRoot()
                 cellBounds = Rect(
                     b.left.roundToInt(),
@@ -431,7 +433,10 @@ fun AppCell(
                 detectDragGesturesAfterLongPress(
                     onDragStart = { start ->
                         suppressClickUntil = Long.MAX_VALUE
-                        val cell = cellBounds
+                        // Read the position now: a cell measured while the drawer slid in has stale bounds.
+                        val cell = cellCoords?.takeIf { it.isAttached }?.boundsInRoot()?.let {
+                            Rect(it.left.roundToInt(), it.top.roundToInt(), it.right.roundToInt(), it.bottom.roundToInt())
+                        } ?: cellBounds
                         val icon = iconBounds
                         val ghost = if (cell != null && icon != null) {
                             val touch = Offset(

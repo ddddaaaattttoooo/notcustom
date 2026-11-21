@@ -239,8 +239,14 @@ fun AppDrawer(
                                         modifier = Modifier.weight(1f),
                                         showLabel = state.config.showLabels,
                                         fromHome = false,
-                                        dragEnabled = false,
-                                        iconPackKey = state.iconPack
+                                        dragEnabled = true,
+                                        iconPackKey = state.iconPack,
+                                        onDragStart = { bounds ->
+                                            bounds?.let { onAppDragStart?.invoke(app, it) }
+                                        },
+                                        onDrag = { onAppDrag?.invoke(it) },
+                                        onDragEnd = { onAppDragEnd?.invoke() },
+                                        onDragCancel = { onAppDragCancel?.invoke() }
                                     )
                                 }
                                 repeat(state.config.columns - suggested.size) { Spacer(Modifier.weight(1f)) }
@@ -502,6 +508,7 @@ private fun DrawerListRow(
         value = viewModel.loadIcon(app)
     }
     var bounds by remember(app.key) { mutableStateOf(Rect()) }
+    var coords by remember(app.key) { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     var suppressClickUntil by remember(app.key) { mutableStateOf(0L) }
     val currentStart by rememberUpdatedState(onDragStart)
     val currentDrag by rememberUpdatedState(onDrag)
@@ -511,6 +518,7 @@ private fun DrawerListRow(
         Modifier
             .fillMaxWidth()
             .onGloballyPositioned { coordinates ->
+                coords = coordinates
                 val b = coordinates.boundsInRoot()
                 bounds = Rect(
                     b.left.roundToInt(),
@@ -523,9 +531,14 @@ private fun DrawerListRow(
             .background(Surface0.copy(alpha = 0.78f))
             .pointerInput(app.key) {
                 detectDragGesturesAfterLongPress(
-                    onDragStart = {
+                    onDragStart = { start ->
                         suppressClickUntil = SystemClock.uptimeMillis() + 800
-                        currentStart(app, bounds)
+                        // Icon-sized ghost centred under the finger, not the whole row.
+                        val row = coords?.takeIf { it.isAttached }?.boundsInRoot()
+                        val side = bounds.height()
+                        val x = (row?.left?.roundToInt() ?: bounds.left) + start.x.roundToInt()
+                        val y = (row?.top?.roundToInt() ?: bounds.top) + start.y.roundToInt()
+                        currentStart(app, Rect(x - side / 2, y - side / 2, x + side / 2, y + side / 2))
                     },
                     onDragEnd = {
                         suppressClickUntil = SystemClock.uptimeMillis() + 800

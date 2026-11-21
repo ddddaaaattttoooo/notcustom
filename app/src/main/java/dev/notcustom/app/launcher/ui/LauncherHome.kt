@@ -915,8 +915,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             if (direction != 0) {
                 EdgeDropIndicator(direction, state.currentPage, state.pageCount)
             }
-            DrawerDragGhost(drag, state.config, viewModel, iconKey)
         }
+        // The picked-up icon sits under the finger from the long-press on, before the drawer fades.
+        drawerDrag?.let { DrawerDragGhost(it, state.config, viewModel, iconKey) }
 
         homeDrag?.let { drag ->
             HomeDropBar(drag.actions, drag.actionTarget) { action, rect ->
@@ -1103,7 +1104,7 @@ private fun HomePager(
     selectedWidgetId: Int?,
     widgetPressGate: WidgetPressGate,
     onWidgetSelect: (Int?) -> Unit,
-    onWidgetResize: (Int, Int, Int) -> Unit,
+    onWidgetResize: (Int, WidgetSize, WidgetPlacement) -> Unit,
     onWidgetDragStart: (Int, Rect) -> Unit,
     onWidgetDrag: (Offset) -> Unit,
     onWidgetDragEnd: () -> Unit,
@@ -1207,7 +1208,7 @@ private fun HomePage(
     selectedWidgetId: Int?,
     widgetPressGate: WidgetPressGate,
     onWidgetSelect: (Int?) -> Unit,
-    onWidgetResize: (Int, Int, Int) -> Unit,
+    onWidgetResize: (Int, WidgetSize, WidgetPlacement) -> Unit,
     onWidgetDragStart: (Int, Rect) -> Unit,
     onWidgetDrag: (Offset) -> Unit,
     onWidgetDragEnd: () -> Unit,
@@ -1332,6 +1333,7 @@ private fun HomePage(
                     host = viewModel.widgetHost,
                     viewModel = viewModel,
                     size = size,
+                    placement = placement,
                     rowHeight = rowHeight,
                     cellWidth = cellWidth,
                     maxColumns = config.columns,
@@ -1689,6 +1691,7 @@ private fun WidgetView(
     host: AppWidgetHost,
     viewModel: LauncherViewModel,
     size: WidgetSize,
+    placement: WidgetPlacement,
     rowHeight: Dp,
     cellWidth: Dp,
     maxColumns: Int,
@@ -1696,7 +1699,7 @@ private fun WidgetView(
     selected: Boolean,
     pressGate: WidgetPressGate,
     onSelect: (Int?) -> Unit,
-    onResize: (Int, Int, Int) -> Unit,
+    onResize: (Int, WidgetSize, WidgetPlacement) -> Unit,
     onDragStart: (Rect) -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
@@ -1709,9 +1712,15 @@ private fun WidgetView(
     var bounds by remember(id) { mutableStateOf(Rect()) }
     var hostView by remember(id) { mutableStateOf<AppWidgetHostView?>(null) }
     var preview by remember(id, size) { mutableStateOf(size) }
+    var previewPlacement by remember(id, placement) { mutableStateOf(placement) }
     val previewWidth = cellWidth * preview.columns + 4.dp * (preview.columns - 1)
     val previewHeight = rowHeight * preview.rows + 4.dp * (preview.rows - 1)
+    // Resizing from the left or top edge moves the widget's corner, so shift it while previewing.
+    val shiftX = (cellWidth + 4.dp) * (previewPlacement.column - placement.column)
+    val shiftY = (rowHeight + 4.dp) * (previewPlacement.row - placement.row)
     val currentSize = rememberUpdatedState(size)
+    val currentPlacement = rememberUpdatedState(placement)
+    val currentOnResize = rememberUpdatedState(onResize)
     val currentOnSelect = rememberUpdatedState(onSelect)
     val currentOnDragStart = rememberUpdatedState(onDragStart)
     val currentOnDrag = rememberUpdatedState(onDrag)
@@ -1729,8 +1738,54 @@ private fun WidgetView(
         if (cardsConnected) withContext(Dispatchers.IO) { NothingCards.resize(id, px.width, px.height) }
     }
 
+    /** Drag handle on one side: [hx]/[hy] are -1 (left/top), 0 (unchanged) or 1 (right/bottom). */
+    fun Modifier.resizeDrag(hx: Int, hy: Int) =
+        pointerInput(id, cellWidthPx, rowHeightPx, maxColumns, maxRows, hx, hy) {
+            var dragged = Offset.Zero
+            fun reset() {
+                preview = currentSize.value
+                previewPlacement = currentPlacement.value
+            }
+            detectDragGestures(
+                onDragStart = {
+                    dragged = Offset.Zero
+                    currentOnSelect.value(id)
+                },
+                onDrag = { change, amount ->
+                    change.consume()
+                    dragged += amount
+                    val s = currentSize.value
+                    val p = currentPlacement.value
+                    val dc = (dragged.x / cellWidthPx).roundToInt()
+                    val dr = (dragged.y / rowHeightPx).roundToInt()
+                    val columns = when (hx) {
+                        1 -> (s.columns + dc).coerceIn(1, (maxColumns - p.column).coerceAtLeast(1))
+                        -1 -> (s.columns - dc).coerceIn(1, p.column + s.columns)
+                        else -> s.columns
+                    }
+                    val rows = when (hy) {
+                        1 -> (s.rows + dr).coerceIn(1, (maxRows - p.row).coerceAtLeast(1))
+                        -1 -> (s.rows - dr).coerceIn(1, p.row + s.rows)
+                        else -> s.rows
+                    }
+                    preview = WidgetSize(columns, rows)
+                    previewPlacement = p.copy(
+                        column = if (hx == -1) p.column + s.columns - columns else p.column,
+                        row = if (hy == -1) p.row + s.rows - rows else p.row
+                    )
+                },
+                onDragEnd = {
+                    currentOnResize.value(id, preview, previewPlacement)
+                    // A size that doesn't fit is refused, so fall back; an accepted one recomposes with the new size.
+                    reset()
+                },
+                onDragCancel = { reset() }
+            )
+        }
+
     Box(
         Modifier
+            .offset(x = shiftX, y = shiftY)
             .width(previewWidth)
             .height(previewHeight)
             .padding(vertical = 4.dp)
@@ -1852,6 +1907,28 @@ private fun WidgetView(
                     color = Color.White
                 )
             }
+            listOf(
+                Triple(Alignment.CenterStart, -1, 0),
+                Triple(Alignment.TopCenter, 0, -1),
+                Triple(Alignment.CenterEnd, 1, 0),
+                Triple(Alignment.BottomCenter, 0, 1)
+            ).forEach { (alignment, hx, hy) ->
+                Box(
+                    Modifier
+                        .align(alignment)
+                        .size(30.dp)
+                        .resizeDrag(hx, hy),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(NothingRed)
+                            .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                    )
+                }
+            }
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -1860,34 +1937,7 @@ private fun WidgetView(
                     .clip(CircleShape)
                     .background(NothingRed)
                     .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
-                    .pointerInput(id, cellWidthPx, rowHeightPx, maxColumns, maxRows) {
-                        var start = currentSize.value
-                        var dragged = Offset.Zero
-                        detectDragGestures(
-                            onDragStart = {
-                                start = currentSize.value
-                                dragged = Offset.Zero
-                                onSelect(id)
-                            },
-                            onDrag = { change, amount ->
-                                change.consume()
-                                dragged += amount
-                                val columns = (start.columns +
-                                    (dragged.x / cellWidthPx).roundToInt())
-                                    .coerceIn(1, maxColumns)
-                                val rows = (start.rows +
-                                    (dragged.y / rowHeightPx).roundToInt())
-                                    .coerceIn(1, maxRows)
-                                preview = WidgetSize(columns, rows)
-                            },
-                            onDragEnd = {
-                                onResize(id, preview.columns, preview.rows)
-                            },
-                            onDragCancel = {
-                                preview = currentSize.value
-                            }
-                        )
-                    },
+                    .resizeDrag(1, 1),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(Modifier.size(16.dp)) {
@@ -2040,7 +2090,13 @@ private fun loadWallpaper(context: android.content.Context): ImageBitmap? = runC
 @Composable
 private fun HardwareKeyboardCatcher(onType: (String) -> Unit) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        runCatching { focus.requestFocus() }
+        // Keys still reach the keyboard app while it is hidden; the on-screen keyboard shouldn't cover Home.
+        kotlinx.coroutines.delay(100)
+        keyboard?.hide()
+    }
     // Keyboard apps resend the whole word on each key, so only the newly added letters are passed on.
     var text by remember { mutableStateOf("") }
     BasicTextField(
