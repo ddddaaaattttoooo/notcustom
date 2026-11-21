@@ -865,7 +865,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { translationY = drawerSlide }
+                .graphicsLayer {
+                    translationY = drawerSlide
+                    // Fades in as it rises: clear at the bottom, solid when open.
+                    alpha = if (rootSize.height > 0) (1f - drawerSlide / rootSize.height).coerceIn(0f, 1f) else 1f
+                }
         ) {
             AppDrawer(
                 visibleApps,

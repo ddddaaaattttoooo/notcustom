@@ -521,9 +521,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             awaitingReturn = true
             lastLaunch = LaunchRecord(app, bounds, fromHome)
             if (app.isApp) {
-                val counts = prefs.launchCounts
-                prefs.launchCounts = counts + (app.key to (counts[app.key] ?: 0) + 1)
-                _state.update { it.copy(suggested = suggestions(it.apps, it.hidden), newApps = it.newApps - app.key) }
+                // Off the main thread: JSON + sorting every app on each launch delayed the open animation.
+                viewModelScope.launch(Dispatchers.Default) {
+                    val counts = prefs.launchCounts
+                    prefs.launchCounts = counts + (app.key to (counts[app.key] ?: 0) + 1)
+                    _state.update { it.copy(suggested = suggestions(it.apps, it.hidden), newApps = it.newApps - app.key) }
+                }
             }
         }
         _state.update {
@@ -532,7 +535,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onActivityResumed() {
-        refreshAccessibility()
         if (!awaitingReturn) return
         awaitingReturn = false
         val record = lastLaunch ?: return
@@ -1606,7 +1608,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             runCatching { widgetHost.startListening() }
         }
         val app = getApplication<Application>()
-        if (NothingCards.available(app)) {
+        // Cards stay connected and push their own updates, so only fetch them on the first start.
+        // Re-fetching on every return to Home re-rendered every card and stuttered fast app switching.
+        if (!cardsPrimed && NothingCards.available(app)) {
+            cardsPrimed = true
             NothingCards.installCrashBreaker(app)
             NothingCards.connect(app)
             viewModelScope.launch(Dispatchers.IO) {
@@ -1739,6 +1744,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun resumeNothingCards() {
         NothingCards.setPaused(getApplication(), false)
+        cardsPrimed = false
         startWidgets()
         _state.update { it.copy(message = "Nothing widgets back on") }
     }
@@ -1758,6 +1764,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             runCatching { widgetHost.deleteAppWidgetId(id) }
         }
     }
+
+    private var cardsPrimed = false
 
     fun stopWidgets() {
         runCatching { widgetHost.stopListening() }
