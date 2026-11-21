@@ -504,7 +504,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         }
                         if (!triggered && vertical > swipeThreshold && abs(vertical) > horizontal * 1.15f) {
                             triggered = true
-                            viewModel.openNotificationsFromHome()
+                            viewModel.performGesture(state.config.swipeDownAction)
                         }
                         if (triggered) change.consume()
                     }; released = true } finally {
@@ -536,7 +536,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 }
                 detectTapGestures(
                     onTap = { selectedWidgetId = null },
-                    onDoubleTap = { viewModel.lockScreen() },
+                    onDoubleTap = { viewModel.performGesture(state.config.doubleTapAction) },
                     onLongPress = {
                         if (!widgetPressGate.down) viewModel.openHomeMenu()
                     }

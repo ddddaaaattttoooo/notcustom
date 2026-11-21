@@ -65,6 +65,15 @@ data class WidgetSize(val columns: Int, val rows: Int)
 @Immutable
 data class WidgetPlacement(val column: Int, val row: Int, val page: Int = 0)
 
+/** What a Home gesture does. */
+enum class GestureAction(val label: String) {
+    NOTIFICATIONS("NOTIFICATIONS"),
+    APP_DRAWER("APP DRAWER"),
+    SEARCH("SEARCH"),
+    LOCK("LOCK SCREEN"),
+    NONE("NOTHING")
+}
+
 enum class AtAGlanceStyle {
     CLOCK,
     BATTERY,
@@ -85,7 +94,9 @@ data class LauncherConfig(
     val rows: Int = 6,
     val liveIcons: Boolean = true,
     val showDock: Boolean = true,
-    val dockSlots: Int = 5
+    val dockSlots: Int = 5,
+    val swipeDownAction: GestureAction = GestureAction.NOTIFICATIONS,
+    val doubleTapAction: GestureAction = GestureAction.LOCK
 )
 
 const val MIN_HOME_GRID_ROWS = 4

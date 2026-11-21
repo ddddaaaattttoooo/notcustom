@@ -3,6 +3,7 @@ package dev.notcustom.app.launcher.ui
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.activity.compose.BackHandler
+import dev.notcustom.app.launcher.GestureAction
 import dev.notcustom.app.launcher.MAX_HOME_GRID_ROWS
 import dev.notcustom.app.launcher.MIN_HOME_GRID_ROWS
 import dev.notcustom.app.launcher.isDefaultHome
@@ -386,7 +387,7 @@ private enum class SettingsPage(val title: String, val summary: String) {
     GLANCE("At a Glance", "Clock, battery, alarm and calendar events"),
     DRAWER("App drawer", "Hidden apps"),
     WIDGETS("Widgets", "Add, remove or clear widgets"),
-    ACCESS("Gestures & access", "Double-tap to lock and notification dots"),
+    ACCESS("Gestures & access", "Swipe and double-tap actions, notification dots"),
     BACKUP("Backup & reset", "Save, restore or reset your layout"),
     ABOUT("About", "Version and credits")
 }
@@ -784,6 +785,9 @@ fun LauncherSettingsScreen(
                             }
                         }
                         SettingsPage.ACCESS -> {
+                            GestureChoice("SWIPE DOWN", state.config.swipeDownAction, viewModel::setSwipeDownAction)
+                            GestureChoice("DOUBLE-TAP", state.config.doubleTapAction, viewModel::setDoubleTapAction)
+                            Spacer(Modifier.height(12.dp))
                             AccessRow(
                                 title = "GESTURE ACCESS",
                                 enabled = state.accessibilityEnabled,
@@ -991,6 +995,27 @@ private fun DarkSheetSystemBars() {
         androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightNavigationBars = false
             isAppearanceLightStatusBars = false
+        }
+    }
+}
+
+@Composable
+private fun GestureChoice(label: String, current: GestureAction, onPick: (GestureAction) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text(current.label, style = MaterialTheme.typography.bodySmall, color = Paper)
+        }
+        Box {
+            OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(50), border = BorderStroke(1.dp, Line)) {
+                Text("CHANGE", style = MaterialTheme.typography.labelSmall)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                GestureAction.entries.forEach { action ->
+                    DropdownMenuItem(text = { Text(action.label) }, onClick = { open = false; onPick(action) })
+                }
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package dev.notcustom.app.launcher.ui
 
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -185,6 +186,7 @@ fun AppDrawer(
                             SearchField(
                                 state.search,
                                 viewModel::setSearch,
+                                focusRequest = state.focusSearch,
                                 onSearch = {
                                     // Enter opens the only matching app, otherwise searches the web.
                                     val only = filtered.singleOrNull()
@@ -717,8 +719,11 @@ private fun SearchField(
     value: String,
     onChange: (String) -> Unit,
     onSearch: () -> Unit,
+    focusRequest: Int = 0,
     modifier: Modifier = Modifier
 ) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(focusRequest) { if (focusRequest > 0) runCatching { focus.requestFocus() } }
     BasicTextField(
         value = value,
         onValueChange = onChange,
@@ -735,7 +740,7 @@ private fun SearchField(
             fontSize = 15.sp,
             fontFamily = FontFamily.Monospace
         ),
-        modifier = modifier,
+        modifier = modifier.focusRequester(focus),
         decorationBox = { innerTextField ->
             Row(
                 Modifier

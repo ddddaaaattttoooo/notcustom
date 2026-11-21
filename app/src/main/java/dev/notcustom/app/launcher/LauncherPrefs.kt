@@ -72,6 +72,16 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getInt("dock_slots", 5).coerceIn(3, MAX_DOCK_ITEMS)
         set(value) = prefs.edit().putInt("dock_slots", value.coerceIn(3, MAX_DOCK_ITEMS)).apply()
 
+    var swipeDownAction: GestureAction
+        get() = runCatching { GestureAction.valueOf(prefs.getString("swipe_down_action", null)!!) }
+            .getOrDefault(GestureAction.NOTIFICATIONS)
+        set(value) = prefs.edit().putString("swipe_down_action", value.name).apply()
+
+    var doubleTapAction: GestureAction
+        get() = runCatching { GestureAction.valueOf(prefs.getString("double_tap_action", null)!!) }
+            .getOrDefault(GestureAction.LOCK)
+        set(value) = prefs.edit().putString("double_tap_action", value.name).apply()
+
     var liveIcons: Boolean
         get() = prefs.getBoolean("live_icons", true)
         set(value) = prefs.edit().putBoolean("live_icons", value).apply()
@@ -241,7 +251,9 @@ class LauncherPrefs(context: Context) {
         rows = rows,
         liveIcons = liveIcons,
         showDock = showDock,
-        dockSlots = dockSlots
+        dockSlots = dockSlots,
+        swipeDownAction = swipeDownAction,
+        doubleTapAction = doubleTapAction
     )
 
     /** Home layout and settings as JSON. Widgets are left out: their ids only exist in this install. */
@@ -436,7 +448,8 @@ class LauncherPrefs(context: Context) {
             "columns" to Int::class, "rows" to Int::class, "icon_size" to Int::class, "page_count" to Int::class,
             "current_page" to Int::class, "labels" to Boolean::class, "search" to Boolean::class,
             "clock_24_hour" to Boolean::class, "monochrome" to Boolean::class,
-            "themed_icons" to Boolean::class, "show_events" to Boolean::class, "live_icons" to Boolean::class, "show_dock" to Boolean::class, "dock_slots" to Int::class, "label_overrides" to String::class,
+            "themed_icons" to Boolean::class, "show_events" to Boolean::class, "live_icons" to Boolean::class, "show_dock" to Boolean::class, "dock_slots" to Int::class,
+            "swipe_down_action" to String::class, "double_tap_action" to String::class, "label_overrides" to String::class,
             // Old backups have no grid_version, so their slots get migrated after a restore.
             "grid_version" to Int::class,
             "at_a_glance_style" to String::class, "drawer_mode" to String::class,

@@ -68,6 +68,8 @@ data class LauncherState(
     val nothingCards: List<NothingCards.Meta> = emptyList(),
     val suggested: List<LauncherApp> = emptyList(),
     val newApps: Set<String> = emptySet(),
+    /** Bumped to put the cursor in the drawer's search field. */
+    val focusSearch: Int = 0,
     val homeMenuOpen: Boolean = false,
     val widgets: List<Int> = emptyList(),
     val widgetSizes: Map<Int, WidgetSize> = emptyMap(),
@@ -1391,6 +1393,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Slots encode page/row/column with the column count, so re-encode them or icons jump.
         prefs.pinPositions = remapSlots(prefs.pinPositions, old, columns)
         reload()
+    }
+
+    fun setSwipeDownAction(value: GestureAction) {
+        prefs.swipeDownAction = value
+        refreshConfig()
+    }
+
+    fun setDoubleTapAction(value: GestureAction) {
+        prefs.doubleTapAction = value
+        refreshConfig()
+    }
+
+    fun performGesture(action: GestureAction) {
+        when (action) {
+            GestureAction.NOTIFICATIONS -> openNotificationsFromHome()
+            GestureAction.APP_DRAWER -> openDrawer()
+            GestureAction.SEARCH -> {
+                openDrawer()
+                _state.update { it.copy(focusSearch = it.focusSearch + 1) }
+            }
+            GestureAction.LOCK -> lockScreen()
+            GestureAction.NONE -> Unit
+        }
     }
 
     fun setShowDock(value: Boolean) {
