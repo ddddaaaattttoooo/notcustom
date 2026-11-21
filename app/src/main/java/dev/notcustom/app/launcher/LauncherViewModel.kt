@@ -376,7 +376,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val positions = current.pinPositions.toMutableMap()
         val remaining = folder.apps - app.component
         val folders = current.folders.toMutableMap()
-        if (remaining.size >= 2) {
+        if (isBigFolderId(folder.id)) {
+            if (remaining.isNotEmpty()) folders[folder.id] = folder.copy(apps = remaining)
+            else { folders.remove(folder.id); bigFolderKey(folder.id)?.let { removeWidget(it) } }
+        } else if (remaining.size >= 2) {
             folders[folder.id] = folder.copy(apps = remaining)
         } else {
             folders.remove(folder.id)
@@ -396,11 +399,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val current = _state.value
         val folder = folderOf(app) ?: return
         val folderComp = folderComponent(folder.id)
-        val folderSlot = current.pinPositions[folderComp] ?: return
+        val big = isBigFolderId(folder.id)
+        val folderSlot = current.pinPositions[folderComp] ?: if (big) -1 else return
         val positions = current.pinPositions.toMutableMap()
         val remaining = folder.apps - app.component
         val folders = current.folders.toMutableMap()
-        if (remaining.size >= 2) {
+        if (big) {
+            if (remaining.isNotEmpty()) folders[folder.id] = folder.copy(apps = remaining)
+            else { folders.remove(folder.id); bigFolderKey(folder.id)?.let { removeWidget(it) } }
+        } else if (remaining.size >= 2) {
             folders[folder.id] = folder.copy(apps = remaining)
         } else {
             folders.remove(folder.id)
@@ -1642,13 +1649,30 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val pendingCardSizes = HashMap<Int, WidgetSize>()
 
     fun bigFolderId(key: Int): String? = prefs.bigFolders[key]
+    private fun isBigFolderId(folderId: String) = folderId in prefs.bigFolders.values
+    private fun bigFolderKey(folderId: String) = prefs.bigFolders.entries.firstOrNull { it.value == folderId }?.key
 
     /** Turns a Home folder into a 2x2 big folder whose apps open with one tap. */
     fun makeBigFolder(folderApp: LauncherApp) {
         val folderId = folderApp.folderId ?: return
+        val current = _state.value
         val key = (prefs.bigFolders.keys.maxOrNull() ?: (BIG_FOLDER_BASE - 1)) + 1
+        val positions = current.pinPositions - folderApp.component
+        // Check for a 2x2 space first; commitWidget would otherwise delete the folder when the page is full.
+        val room = findWidgetPlacement(
+            id = key,
+            size = WidgetSize(2, 2),
+            columns = current.config.columns,
+            page = current.currentPage,
+            placements = current.widgetPlacements,
+            sizes = current.widgetSizes + (key to WidgetSize(2, 2)),
+            positions = positions
+        )
+        if (room == null) {
+            _state.update { it.copy(menuApp = null, message = "No 2x2 space on this page for a big folder.") }
+            return
+        }
         prefs.bigFolders = prefs.bigFolders + (key to folderId)
-        val positions = _state.value.pinPositions - folderApp.component
         val (pinned, dock) = writePlacements(positions)
         _state.update { it.copy(pinned = pinned, dock = dock, pinPositions = positions, menuApp = null) }
         pendingCardSizes[key] = WidgetSize(2, 2)

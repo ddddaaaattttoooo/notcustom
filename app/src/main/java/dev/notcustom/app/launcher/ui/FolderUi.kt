@@ -238,8 +238,15 @@ fun BigFolder(key: Int, viewModel: LauncherViewModel) {
             .background(Color.White.copy(alpha = 0.10f))
             .padding(10.dp)
     ) {
-        Text(folder.name, style = MaterialTheme.typography.labelSmall, color = Paper, maxLines = 1)
-        Spacer(Modifier.height(6.dp))
+        // Tapping the name opens the whole folder (edit, remove apps) even when every app fits.
+        Text(
+            folder.name,
+            style = MaterialTheme.typography.labelSmall,
+            color = Paper,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth().clickable { viewModel.openFolder(folderId) }.padding(vertical = 4.dp)
+        )
+        Spacer(Modifier.height(2.dp))
         val cells = tiles.map<LauncherApp, LauncherApp?> { it } + if (showAll) emptyList() else listOf(null)
         cells.chunked(2).forEach { row ->
             Row(Modifier.weight(1f).fillMaxWidth()) {
