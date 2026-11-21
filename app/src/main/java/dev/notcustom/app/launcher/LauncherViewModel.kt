@@ -165,6 +165,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun reload() {
+        prefs.migrateGrid()
         viewModelScope.launch {
             val appsJob = async(Dispatchers.IO) { loadApps() }
             val shortcutsJob = async(Dispatchers.IO) { loadPinnedShortcuts() }

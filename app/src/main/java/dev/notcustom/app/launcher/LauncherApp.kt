@@ -82,7 +82,8 @@ data class LauncherConfig(
     val showEvents: Boolean = false
 )
 
-const val HOME_ROWS = 5
+/** Slot stride per page; one more than the visible rows. Changing it needs a slot migration (see migrateSlot). */
+const val HOME_ROWS = 7
 const val HOME_GRID_ROWS = HOME_ROWS - 1
 const val MAX_DOCK_ITEMS = 5
 const val MAX_HOME_PAGES = 12
@@ -91,4 +92,11 @@ enum class DrawerMode {
     GRID,
     LIST,
     SMART
+}
+
+/** Home slot numbers before 0.4.3 used 5 rows per page; this moves a saved slot to the current stride. */
+fun migrateSlot(slot: Int, columns: Int, oldRows: Int = 5, newRows: Int = HOME_ROWS): Int {
+    if (slot < 0) return slot // dock
+    val page = slot / (columns * oldRows)
+    return page * columns * newRows + slot % (columns * oldRows)
 }

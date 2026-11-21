@@ -245,6 +245,14 @@ class LauncherPrefs(context: Context) {
         edit.putBoolean("initialized", true).commit()
     }
 
+    /** One-time move of saved Home slots to the 6-row grid, so apps stay where they were. */
+    fun migrateGrid() {
+        if (prefs.getInt("grid_version", 1) >= 2) return
+        val columns = columns
+        pinPositions = pinPositions.mapValues { (_, slot) -> migrateSlot(slot, columns) }
+        prefs.edit().putInt("grid_version", 2).apply()
+    }
+
     fun clearLayout() {
         prefs.edit()
             .remove("pinned")
@@ -390,6 +398,8 @@ class LauncherPrefs(context: Context) {
             "current_page" to Int::class, "labels" to Boolean::class, "search" to Boolean::class,
             "clock_24_hour" to Boolean::class, "monochrome" to Boolean::class,
             "themed_icons" to Boolean::class, "show_events" to Boolean::class,
+            // Old backups have no grid_version, so their slots get migrated after a restore.
+            "grid_version" to Int::class,
             "at_a_glance_style" to String::class, "drawer_mode" to String::class,
             "icon_pack" to String::class, "pinned" to String::class, "pin_positions" to String::class,
             "dock" to String::class, "folders" to String::class, "hidden" to Set::class
