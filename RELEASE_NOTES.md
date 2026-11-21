@@ -1,3 +1,8 @@
+## NotCustom 0.4.5-beta
+
+- Phones with a hardware keyboard (like the Unihertz Titan) and external USB or Bluetooth keyboards: typing on Home now opens search instantly with what you typed (thanks to viperxxm103 for reporting and testing)
+- The About page no longer mentions Nothing Launcher
+
 ## NotCustom 0.4.4-beta
 
 - Fixed the app name under the bottom row of Home icons being cut off when using 6 or more rows; rows now sit slightly closer together so every label fits
