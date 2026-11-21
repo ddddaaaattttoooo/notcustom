@@ -46,6 +46,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import android.content.res.Configuration
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -989,6 +995,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 page = state.currentPage,
                 columns = state.config.columns
             )
+        }
+
+        val hardKeyboard = LocalConfiguration.current.keyboard == Configuration.KEYBOARD_QWERTY
+        if (hardKeyboard && !state.drawerOpen && !state.settingsOpen && !state.pagesOpen &&
+            !state.widgetPickerOpen && !state.homeMenuOpen && state.menuApp == null
+        ) {
+            HardwareKeyboardCatcher(viewModel::typeToSearch)
         }
     }
 }
@@ -2018,3 +2031,34 @@ private fun loadWallpaper(context: android.content.Context): ImageBitmap? = runC
         height = metrics.heightPixels.coerceAtMost(3200)
     ).asImageBitmap()
 }.getOrNull()
+
+/**
+ * Invisible field that keeps focus on Home when a hardware keyboard is attached. Keyboard apps on
+ * phones like the Unihertz Titan swallow keys themselves and only type into a text field, so this
+ * gives them one; the first letter opens search with it.
+ */
+@Composable
+private fun HardwareKeyboardCatcher(onType: (String) -> Unit) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Keyboard apps resend the whole word on each key, so only the newly added letters are passed on.
+    var text by remember { mutableStateOf("") }
+    BasicTextField(
+        value = text,
+        onValueChange = { new ->
+            val added = if (new.startsWith(text)) new.substring(text.length) else new
+            text = new
+            if (added.isNotBlank()) onType(added.trim())
+        },
+        singleLine = true,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            autoCorrectEnabled = false,
+            showKeyboardOnFocus = false
+        ),
+        modifier = Modifier
+            .size(1.dp)
+            .alpha(0f)
+            .clearAndSetSemantics {}
+            .focusRequester(focus)
+    )
+}

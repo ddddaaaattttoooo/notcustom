@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -54,6 +55,16 @@ class LauncherActivity : ComponentActivity() {
         super.onResume()
         viewModel.refreshAccessibility()
         viewModel.onActivityResumed()
+    }
+
+    // Only reached when no text field took the key, so typing in search itself is unaffected.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val char = event.unicodeChar
+        if (event.isPrintingKey && char != 0 && !event.isCtrlPressed && !Character.isWhitespace(char)) {
+            viewModel.typeToSearch(char.toChar().toString())
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onNewIntent(intent: Intent) {

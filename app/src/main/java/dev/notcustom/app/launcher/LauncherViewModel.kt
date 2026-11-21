@@ -653,6 +653,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(search = value) }
     }
 
+    /** Letters typed on a hardware keyboard on Home open search with them already in it. */
+    fun typeToSearch(text: String) {
+        if (_state.value.settingsOpen) return
+        _state.update {
+            it.copy(
+                drawerOpen = true,
+                homeMenuOpen = false,
+                search = it.search + text,
+                focusSearch = it.focusSearch + 1
+            )
+        }
+    }
+
     fun showMenu(app: LauncherApp) {
         _state.update { it.copy(menuApp = app, homeMenuOpen = false) }
     }
