@@ -628,9 +628,10 @@ fun LiveIcon(kind: LiveIconKind, sizeDp: Int) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     LaunchedEffect(kind) {
         while (true) {
-            now = java.time.LocalDateTime.now()
-            // Wake at the next minute so the clock hand and date flip on time.
-            kotlinx.coroutines.delay(60_000L - (System.currentTimeMillis() % 60_000L))
+            // Truncated, so state only changes (and redraws) once a minute.
+            now = java.time.LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+            // Short poll: a one-minute delay stalls while the phone sleeps and the hands go stale.
+            kotlinx.coroutines.delay(5_000L)
         }
     }
     Box(

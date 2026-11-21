@@ -487,6 +487,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     try { while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        // Two fingers = pinch for PAGES, never a swipe gesture.
+                        if (!triggered && event.changes.count { it.pressed } > 1) {
+                            if (pulling) { drawerPull = null; drawerReturn++; pulling = false }
+                            break
+                        }
                         velocity.addPosition(change.uptimeMillis, change.position)
                         if (change.changedToUp()) break
                         if (widgetPressGate.down) break
@@ -499,7 +504,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                             pulling = true
                         }
                         if (pulling) {
-                            drawerPull = (-vertical).coerceAtLeast(0f)
+                            drawerPull = (rootSize.height - (down.position.y + vertical)).coerceAtLeast(0f) // top edge under the finger
                             change.consume()
                             continue
                         }
