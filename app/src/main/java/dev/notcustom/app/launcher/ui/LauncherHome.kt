@@ -62,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -104,6 +105,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.notcustom.app.launcher.NothingCards
+import dev.notcustom.app.launcher.NothingCardRenderer
 import dev.notcustom.app.launcher.HOME_ROWS
 import dev.notcustom.app.launcher.HOME_GRID_ROWS
 import dev.notcustom.app.launcher.MAX_DOCK_ITEMS
@@ -1616,6 +1619,17 @@ private fun WidgetView(
     val currentOnDrag = rememberUpdatedState(onDrag)
     val currentOnDragEnd = rememberUpdatedState(onDragEnd)
     val currentOnDragCancel = rememberUpdatedState(onDragCancel)
+    val isCard = NothingCards.isCard(id)
+    val cardJson = if (isCard) NothingCards.views.collectAsState().value[id] else null
+    var cardFrame by remember(id) { mutableStateOf<android.widget.FrameLayout?>(null) }
+    LaunchedEffect(cardFrame, cardJson) { cardFrame?.let { NothingCardRenderer.render(it, id, cardJson) } }
+    val cardsConnected = if (isCard) NothingCards.connected.collectAsState().value else false
+    var cardPx by remember(id) { mutableStateOf<androidx.compose.ui.unit.IntSize?>(null) }
+    // Each card asks for its own size and content once the card service is connected and it has been measured.
+    LaunchedEffect(cardsConnected, cardPx) {
+        val px = cardPx ?: return@LaunchedEffect
+        if (cardsConnected) withContext(Dispatchers.IO) { NothingCards.resize(id, px.width, px.height) }
+    }
 
     Box(
         Modifier
@@ -1676,7 +1690,10 @@ private fun WidgetView(
                     this.onDragEnd = { currentOnDragEnd.value() }
                     this.onDragCancel = { currentOnDragCancel.value() }
                 }
-                val child = runCatching {
+                val child = if (isCard) {
+                    hostView = null
+                    android.widget.FrameLayout(ctx).also { cardFrame = it }
+                } else runCatching {
                     val info = AppWidgetManager.getInstance(ctx).getAppWidgetInfo(id)
                     host.createView(ctx, id, info).also { hostView = it }
                 }.getOrElse {
@@ -1693,6 +1710,10 @@ private fun WidgetView(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { measured ->
+                    if (isCard) {
+                        cardPx = measured
+                        return@onSizeChanged
+                    }
                     val view = hostView ?: return@onSizeChanged
                     val width = with(density) {
                         measured.width.toDp().value.roundToInt()

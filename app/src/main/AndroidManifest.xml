@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Swipe-down on Home opens notifications without needing the accessibility service. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Lets NotCustom connect to Nothing's card service on Nothing phones (a normal permission, granted on install). -->
+    <uses-permission android:name="com.nothing.permission.BIND_CARD_SERVICE" />
     <!-- Optional: next calendar event in the At a Glance header, read on the phone only. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Font size, granted by the user under "Modify system settings". -->
@@ -21,6 +23,16 @@
 
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Nothing OS widgets ("cards"): the card service and the Nothing apps that provide cards. -->
+        <package android:name="com.nothing.cardservice" />
+        <package android:name="com.nothing.hearthstone" />
+        <package android:name="com.nothing.weather" />
+        <package android:name="com.nothing.communitywidgets" />
+        <package android:name="com.nothing.aiwidget" />
+        <package android:name="com.nothing.ntessentialspace" />
+        <package android:name="com.nothing.soundrecorder" />
+        <package android:name="com.nothing.camera" />
+        <package android:name="com.nothing.smartcenter" />
         <!-- Every app that offers widgets, including ones with no app icon (e.g. a phone maker's widget package). -->
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

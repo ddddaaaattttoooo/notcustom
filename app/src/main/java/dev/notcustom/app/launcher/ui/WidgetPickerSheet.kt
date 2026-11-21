@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
+import dev.notcustom.app.launcher.NothingCards
 import dev.notcustom.app.launcher.HOME_ROWS
 import dev.notcustom.app.launcher.LauncherState
 import dev.notcustom.app.launcher.LauncherViewModel
@@ -94,6 +95,7 @@ fun WidgetPickerSheet(
         viewModel.widgetChoices(state.widgetPickerPackage)
     }
     var query by remember { mutableStateOf("") }
+    val context = LocalContext.current
     var drag by remember { mutableStateOf<WidgetPickerDrag?>(null) }
     val filtered = remember(choices, query) {
         if (query.isBlank()) {
@@ -234,6 +236,18 @@ fun WidgetPickerSheet(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = PaddingValues(bottom = 4.dp)
                         ) {
+                            val cards = if (state.widgetPickerPackage != null) emptyList() else state.nothingCards.filter {
+                                query.isBlank() || it.label(context).contains(query, ignoreCase = true) ||
+                                    it.appLabel(context).contains(query, ignoreCase = true)
+                            }
+                            if (cards.isNotEmpty()) {
+                                item(key = "nothing-title", span = { GridItemSpan(maxLineSpan) }) {
+                                    SectionTitle("NOTHING", "Nothing's own widgets, from the Nothing apps on this phone")
+                                }
+                                items(cards, key = { "nothing-${it.authority}-${it.cardId}-${it.component}" }) { card ->
+                                    NothingCardChoice(card) { viewModel.addNothingCard(card) }
+                                }
+                            }
                             if (recommendations.isNotEmpty()) {
                                 item(key = "recommendations-title", span = { GridItemSpan(maxLineSpan) }) {
                                     SectionTitle("FOR YOU", "Useful widgets from apps you have installed")
@@ -581,4 +595,50 @@ private fun WidgetSearch(value: String, onChange: (String) -> Unit) {
             }
         }
     )
+}
+
+@Composable
+private fun NothingCardChoice(card: NothingCards.Meta, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val preview by produceState<ImageBitmap?>(initialValue = null, card.authority, card.cardId) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.packageManager.getResourcesForApplication(card.packageName)
+                    .getDrawable(card.previewRes, null)
+                    .toBitmap(220, 220)
+                    .asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    val label = remember(card) { card.label(context) }
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Surface1)
+            .clickable(onClick = onClick)
+            .padding(10.dp)
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Surface0),
+            contentAlignment = Alignment.Center
+        ) {
+            if (preview != null) {
+                Image(
+                    bitmap = preview!!,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(6.dp)
+                )
+            } else {
+                DotGlyph(Modifier.size(30.dp), tint = Muted.copy(alpha = 0.45f), center = NothingRed.copy(alpha = 0.75f))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Paper, maxLines = 1)
+        Text("${card.cellWidth}×${card.cellHeight}  ·  TAP", style = MaterialTheme.typography.labelSmall, color = Muted)
+    }
 }

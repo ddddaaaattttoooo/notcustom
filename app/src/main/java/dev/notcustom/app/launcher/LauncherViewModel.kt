@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Job
@@ -64,6 +65,7 @@ data class LauncherState(
     val search: String = "",
     val menuApp: LauncherApp? = null,
     val settingsOpen: Boolean = false,
+    val nothingCards: List<NothingCards.Meta> = emptyList(),
     val homeMenuOpen: Boolean = false,
     val widgets: List<Int> = emptyList(),
     val widgetSizes: Map<Int, WidgetSize> = emptyMap(),
@@ -727,7 +729,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val removedWidgets = current.widgets.filter {
             current.widgetPlacements[it]?.page == removedPage
         }
-        removedWidgets.forEach { runCatching { widgetHost.deleteAppWidgetId(it) } }
+        removedWidgets.forEach(::deleteWidgetId)
         val widgets = current.widgets - removedWidgets.toSet()
         val widgetSizes = current.widgetSizes - removedWidgets.toSet()
         val placements = current.widgetPlacements
@@ -1483,6 +1485,54 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { widgetHost.startListening() }
         }
+        val app = getApplication<Application>()
+        if (NothingCards.available(app)) {
+            NothingCards.connect(app)
+            viewModelScope.launch(Dispatchers.IO) {
+                // Once connected, ask every placed card for its current view.
+                NothingCards.connected.first { it }
+                val metrics = app.resources.displayMetrics
+                _state.value.widgets.filter(NothingCards::isCard).forEach { id ->
+                    val size = _state.value.widgetSizes[id] ?: WidgetSize(2, 2)
+                    val cell = metrics.widthPixels / _state.value.config.columns
+                    NothingCards.requestUpdate(id, cell * size.columns, cell * size.rows)
+                }
+                val cards = NothingCards.installed()
+                _state.update { it.copy(nothingCards = cards) }
+            }
+        }
+    }
+
+    /** Adds a Nothing card to Home at its own size, like [prepareWidget] does for Android widgets. */
+    fun addNothingCard(meta: NothingCards.Meta) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val size = WidgetSize(
+                meta.cellWidth.coerceIn(1, _state.value.config.columns),
+                meta.cellHeight.coerceIn(1, HOME_GRID_ROWS)
+            )
+            val cell = app.resources.displayMetrics.widthPixels / _state.value.config.columns
+            val key = withContext(Dispatchers.IO) {
+                NothingCards.add(app, meta, cell * size.columns, cell * size.rows)
+            }
+            if (key == null) {
+                _state.update { it.copy(message = "Couldn't add that Nothing widget.") }
+                return@launch
+            }
+            pendingCardSizes[key] = size
+            _state.update { it.copy(widgetPickerOpen = false, widgetPickerPackage = null) }
+            commitWidget(key)
+        }
+    }
+
+    private val pendingCardSizes = HashMap<Int, WidgetSize>()
+
+    private fun deleteWidgetId(id: Int) {
+        if (NothingCards.isCard(id)) {
+            viewModelScope.launch(Dispatchers.IO) { NothingCards.delete(id) }
+        } else {
+            runCatching { widgetHost.deleteAppWidgetId(id) }
+        }
     }
 
     fun stopWidgets() {
@@ -1737,7 +1787,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         val sizes = current.widgetSizes + (id to size)
         if (placement == null) {
-            runCatching { widgetHost.deleteAppWidgetId(id) }
+            deleteWidgetId(id)
             _state.update {
                 it.copy(
                     widgetPickerOpen = false,
@@ -1827,7 +1877,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun removeWidget(id: Int) {
-        runCatching { widgetHost.deleteAppWidgetId(id) }
+        deleteWidgetId(id)
         val updated = _state.value.widgets - id
         val sizes = _state.value.widgetSizes - id
         val placements = _state.value.widgetPlacements - id
@@ -1840,7 +1890,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearWidgets() {
-        _state.value.widgets.forEach { runCatching { widgetHost.deleteAppWidgetId(it) } }
+        _state.value.widgets.forEach(::deleteWidgetId)
         prefs.widgets = emptyList()
         prefs.widgetSizes = emptyMap()
         prefs.widgetPlacements = emptyMap()
@@ -1875,7 +1925,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun widgetLabel(id: Int): String = runCatching {
+    fun widgetLabel(id: Int): String = if (NothingCards.isCard(id)) "Nothing widget" else runCatching {
         widgetManager.getAppWidgetInfo(id)
             ?.loadLabel(getApplication<Application>().packageManager)
             ?.toString()
@@ -1910,7 +1960,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadWidgets(): List<Int> {
-        val ids = prefs.widgets.filter { widgetManager.getAppWidgetInfo(it) != null }
+        val ids = prefs.widgets.filter { NothingCards.isCard(it) || widgetManager.getAppWidgetInfo(it) != null }
         if (ids != prefs.widgets) prefs.widgets = ids
         return ids
     }
@@ -1933,7 +1983,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun defaultWidgetSize(id: Int): WidgetSize =
-        widgetManager.getAppWidgetInfo(id)?.let(::widgetCells) ?: WidgetSize(1, 1)
+        if (NothingCards.isCard(id)) pendingCardSizes[id] ?: WidgetSize(2, 2)
+        else widgetManager.getAppWidgetInfo(id)?.let(::widgetCells) ?: WidgetSize(1, 1)
 
     /** The provider's preferred cell span (Android 12+ targetCell*), else derived from its min size. */
     private fun widgetCells(info: AppWidgetProviderInfo): WidgetSize {
