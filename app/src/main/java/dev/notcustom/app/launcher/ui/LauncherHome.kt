@@ -195,6 +195,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerDrag by remember { mutableStateOf<DrawerDrag?>(null) }
     /** Pixels the finger has pulled the drawer up from the bottom; null when not pulling. */
     var drawerPull by remember { mutableStateOf<Float?>(null) }
+    /** Pixels the open drawer has been pulled down to close; null when not pulling. */
+    var drawerClosePull by remember { mutableStateOf<Float?>(null) }
     /** Bumped when a pull is let go too early, so the drawer slides back down. */
     var drawerReturn by remember { mutableIntStateOf(0) }
     val touchSlopPx = with(LocalDensity.current) { 12.dp.toPx() }
@@ -813,13 +815,15 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             if (rootSize.height > 0) rootSize.height.toFloat() + 240f else 10000f
         val drawerAnim = remember { androidx.compose.animation.core.Animatable(10000f) }
         val pull = drawerPull
-        LaunchedEffect(pull, state.drawerOpen, drawerHiddenOffset, drawerReturn) {
+        val closePull = drawerClosePull
+        LaunchedEffect(pull, closePull, state.drawerOpen, drawerHiddenOffset, drawerReturn) {
             val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
             when {
                 // Finger on screen: sit right under it (the drawer's top edge follows the swipe).
                 pull != null -> {
                     drawerAnim.snapTo((rootSize.height - pull).coerceIn(0f, drawerHiddenOffset))
                 }
+                closePull != null -> drawerAnim.snapTo(closePull.coerceIn(0f, drawerHiddenOffset))
                 state.drawerOpen -> drawerAnim.animateTo(0f, spec)
                 else -> drawerAnim.animateTo(drawerHiddenOffset, spec)
             }
@@ -840,7 +844,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 },
                 onAppDrag = onDrawerAppDrag,
                 onAppDragEnd = onDrawerAppDragEnd,
-                onAppDragCancel = { drawerDrag = null }
+                onAppDragCancel = { drawerDrag = null },
+                onClosePull = { drawerClosePull = it },
+                onCloseRelease = { velocityY ->
+                    val pulled = drawerClosePull ?: 0f
+                    drawerClosePull = null
+                    if (velocityY > 1200f || pulled > rootSize.height * 0.2f) viewModel.pullDownFromDrawer()
+                    else drawerReturn++
+                }
             )
         }
 

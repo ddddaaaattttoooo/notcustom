@@ -90,7 +90,10 @@ fun AppDrawer(
     onAppDragStart: ((LauncherApp, Rect) -> Unit)? = null,
     onAppDrag: ((Offset) -> Unit)? = null,
     onAppDragEnd: (() -> Unit)? = null,
-    onAppDragCancel: (() -> Unit)? = null
+    onAppDragCancel: (() -> Unit)? = null,
+    /** Total px pulled down to close (the drawer follows it); then the release velocity in px/s. */
+    onClosePull: (Float) -> Unit = {},
+    onCloseRelease: (Float) -> Unit = {}
 ) {
     val filtered = remember(apps, state.search) {
         if (state.search.isBlank()) {
@@ -107,26 +110,36 @@ fun AppDrawer(
     val listState = rememberLazyListState()
     val dismissThreshold = with(LocalDensity.current) { 72.dp.toPx() }
     var dismissDrag by remember { mutableFloatStateOf(0f) }
-    val pullDownToExit = remember(gridState, listState, state.drawerMode, dismissThreshold, viewModel) {
+    val currentClosePull by rememberUpdatedState(onClosePull)
+    val currentCloseRelease by rememberUpdatedState(onCloseRelease)
+    val pullDownToExit = remember(gridState, listState, state.drawerMode) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.Drag) {
-                    if (available.y < 0f) dismissDrag = 0f
-                    val atTop = if (state.drawerMode == DrawerMode.LIST) {
-                        listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-                    } else {
-                        gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
-                    }
-                    if (atTop && available.y > 0f) {
-                        dismissDrag += available.y
-                        if (dismissDrag > dismissThreshold) {
-                            dismissDrag = 0f
-                            viewModel.pullDownFromDrawer()
-                        }
-                        return Offset(0f, available.y)
-                    }
+                if (source != NestedScrollSource.Drag) return Offset.Zero
+                // Already pulling: follow the finger both ways until it lets go.
+                if (dismissDrag > 0f) {
+                    dismissDrag = (dismissDrag + available.y).coerceAtLeast(0f)
+                    currentClosePull(dismissDrag)
+                    return Offset(0f, available.y)
+                }
+                val atTop = if (state.drawerMode == DrawerMode.LIST) {
+                    listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                } else {
+                    gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+                }
+                if (atTop && available.y > 0f) {
+                    dismissDrag = available.y
+                    currentClosePull(dismissDrag)
+                    return Offset(0f, available.y)
                 }
                 return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                if (dismissDrag <= 0f) return androidx.compose.ui.unit.Velocity.Zero
+                dismissDrag = 0f
+                currentCloseRelease(available.y)
+                return available
             }
         }
     }
@@ -148,16 +161,15 @@ fun AppDrawer(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .pointerInput(dismissThreshold, viewModel) {
+                        .pointerInput(Unit) {
                             var headerPull = 0f
                             detectVerticalDragGestures(
                                 onDragStart = { headerPull = 0f },
+                                onDragEnd = { currentCloseRelease(0f) },
+                                onDragCancel = { currentCloseRelease(0f) },
                                 onVerticalDrag = { _, dragAmount ->
-                                    headerPull += dragAmount
-                                    if (headerPull > dismissThreshold) {
-                                        headerPull = 0f
-                                        viewModel.pullDownFromDrawer()
-                                    }
+                                    headerPull = (headerPull + dragAmount).coerceAtLeast(0f)
+                                    currentClosePull(headerPull)
                                 }
                             )
                         }
@@ -220,15 +232,14 @@ fun AppDrawer(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .pointerInput(dismissThreshold, viewModel) {
+                            .pointerInput(Unit) {
                                 detectVerticalDragGestures(
                                     onDragStart = { emptyPull = 0f },
+                                    onDragEnd = { currentCloseRelease(0f) },
+                                    onDragCancel = { currentCloseRelease(0f) },
                                     onVerticalDrag = { _, dragAmount ->
-                                        emptyPull += dragAmount
-                                        if (emptyPull > dismissThreshold) {
-                                            emptyPull = 0f
-                                            viewModel.pullDownFromDrawer()
-                                        }
+                                        emptyPull = (emptyPull + dragAmount).coerceAtLeast(0f)
+                                        currentClosePull(emptyPull)
                                     }
                                 )
                             },
