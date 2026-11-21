@@ -1,3 +1,30 @@
+## NotCustom 0.4.3-beta
+
+**Home screen**
+- New six-row grid with square cells; choose 4 to 8 rows in Settings > Home screen > ROWS (a 2x2 music widget can now be square)
+- Big folders: long-press a folder and pick MAKE BIG FOLDER. It becomes a 2x2 block on Home; tap an app inside to open it, tap the folder name or +N to see all of them
+- Page overview: pinch in on Home, or long-press > PAGES, to see every page; tap one to open it, move pages left or right, delete or add pages
+- Dock options: turn the dock off, or pick 3 to 6 dock slots; apps that no longer fit move to Home
+- Gestures: choose what SWIPE DOWN and DOUBLE-TAP on Home do (notifications, app drawer, search, lock screen or nothing)
+- Fixed Home getting stuck halfway between two pages after pressing Home
+- A two-finger pinch no longer also triggers the swipe-down gesture
+- The Home menu closes after ADD PAGE, and empty pages no longer mention the removed - / + buttons
+
+**App drawer**
+- The drawer follows your finger when you swipe up to open it or down to close it, with its top edge under your finger, and fades in as it rises
+- SUGGESTED row with the apps you open most
+- A-Z fast scroll on the side of the drawer
+- A red dot marks newly installed apps
+- Fixed the drawer sometimes staying half open after a cancelled swipe
+
+**Icons**
+- Themed icons now work for every app; apps without their own themed icon get a generated one
+- Live icons: Calendar shows today's date and Clock shows the current time (on Home, in the drawer and in folders)
+- Rename apps, and set your own icon from a photo (app menu > RENAME, CHANGE ICON, RESET ICON); custom icons are cropped to fit instead of stretched
+
+**Smoother**
+- Fast opening and closing of apps is smoother: NotCustom does less work every time you go back to Home
+
 ## NotCustom 0.4.2-beta
 
 **Nothing widgets** (Nothing phones only)
