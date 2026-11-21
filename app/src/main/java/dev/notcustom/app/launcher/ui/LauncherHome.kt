@@ -110,6 +110,7 @@ import dev.notcustom.app.launcher.NothingCardRenderer
 import dev.notcustom.app.launcher.HOME_ROWS
 import dev.notcustom.app.launcher.HOME_GRID_ROWS
 import dev.notcustom.app.launcher.MAX_DOCK_ITEMS
+import dev.notcustom.app.launcher.dockSlots
 import dev.notcustom.app.launcher.MAX_HOME_PAGES
 import dev.notcustom.app.launcher.LauncherApp
 import dev.notcustom.app.launcher.LauncherConfig
@@ -757,7 +758,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 SearchPill { viewModel.openDrawer() }
                 Spacer(Modifier.height(6.dp))
             }
-            DockRow(
+            if (state.config.showDock) DockRow(
                 apps = dockApps,
                 pinPositions = state.pinPositions,
                 config = state.config,
@@ -990,7 +991,7 @@ private fun DockRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Spread docked apps evenly; empty drop slots only appear while something is being dragged.
-        val shown = (0 until MAX_DOCK_ITEMS).filter { dragging || appByDockIndex[it] != null }
+        val shown = (0 until dockSlots).filter { dragging || appByDockIndex[it] != null }
         shown.forEach { index -> key(index) {
             val app = appByDockIndex[index]
             DisposableEffect(index) { onDispose { slotBounds.remove(index) } }

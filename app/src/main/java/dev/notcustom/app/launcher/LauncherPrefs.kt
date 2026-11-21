@@ -64,6 +64,14 @@ class LauncherPrefs(context: Context) {
         }.getOrDefault(emptyMap())
         set(value) = prefs.edit().putString("launch_counts", JSONObject(value as Map<*, *>).toString()).apply()
 
+    var showDock: Boolean
+        get() = prefs.getBoolean("show_dock", true)
+        set(value) = prefs.edit().putBoolean("show_dock", value).apply()
+
+    var dockSlots: Int
+        get() = prefs.getInt("dock_slots", 5).coerceIn(3, MAX_DOCK_ITEMS)
+        set(value) = prefs.edit().putInt("dock_slots", value.coerceIn(3, MAX_DOCK_ITEMS)).apply()
+
     var liveIcons: Boolean
         get() = prefs.getBoolean("live_icons", true)
         set(value) = prefs.edit().putBoolean("live_icons", value).apply()
@@ -231,7 +239,9 @@ class LauncherPrefs(context: Context) {
         themedIcons = themedIcons,
         showEvents = showEvents,
         rows = rows,
-        liveIcons = liveIcons
+        liveIcons = liveIcons,
+        showDock = showDock,
+        dockSlots = dockSlots
     )
 
     /** Home layout and settings as JSON. Widgets are left out: their ids only exist in this install. */
@@ -426,7 +436,7 @@ class LauncherPrefs(context: Context) {
             "columns" to Int::class, "rows" to Int::class, "icon_size" to Int::class, "page_count" to Int::class,
             "current_page" to Int::class, "labels" to Boolean::class, "search" to Boolean::class,
             "clock_24_hour" to Boolean::class, "monochrome" to Boolean::class,
-            "themed_icons" to Boolean::class, "show_events" to Boolean::class, "live_icons" to Boolean::class, "label_overrides" to String::class,
+            "themed_icons" to Boolean::class, "show_events" to Boolean::class, "live_icons" to Boolean::class, "show_dock" to Boolean::class, "dock_slots" to Int::class, "label_overrides" to String::class,
             // Old backups have no grid_version, so their slots get migrated after a restore.
             "grid_version" to Int::class,
             "at_a_glance_style" to String::class, "drawer_mode" to String::class,

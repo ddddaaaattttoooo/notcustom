@@ -169,6 +169,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun reload() {
         prefs.migrateGrid()
         homeGridRows = prefs.rows
+        dockSlots = prefs.dockSlots
         viewModelScope.launch {
             val appsJob = async(Dispatchers.IO) { loadApps() }
             val shortcutsJob = async(Dispatchers.IO) { loadPinnedShortcuts() }
@@ -1081,7 +1082,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun addDock(app: LauncherApp) {
         val occupied = _state.value.pinPositions.values.filter { it < 0 }.toSet()
-        val index = (0 until MAX_DOCK_ITEMS).firstOrNull { -(it + 1) !in occupied }
+        val index = (0 until dockSlots).firstOrNull { -(it + 1) !in occupied }
         if (index == null && app.component !in _state.value.pinPositions) {
             _state.update { it.copy(message = "Dock is full. Move an icon out first.") }
             return
@@ -1090,7 +1091,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun addToDock(app: LauncherApp, dockIndex: Int) {
-        if (dockIndex !in 0 until MAX_DOCK_ITEMS) return
+        if (dockIndex !in 0 until dockSlots) return
         val current = _state.value
         val targetSlot = -(dockIndex + 1)
         if (app.component in current.pinPositions) {
@@ -1105,7 +1106,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val occupying = positions.entries.firstOrNull { it.value == targetSlot }?.key
         if (occupying != null && mergeIntoFolder(app, targetSlot)) return
         if (occupying != null) {
-            val freeDock = (0 until MAX_DOCK_ITEMS)
+            val freeDock = (0 until dockSlots)
                 .map { -(it + 1) }
                 .firstOrNull { it !in positions.values && it != targetSlot }
             val homeSlot = if (freeDock == null) {
@@ -1134,7 +1135,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val current = _state.value
         if ((current.pinPositions[app.component] ?: 0) < 0) return
         val occupied = current.pinPositions.values.filter { it < 0 }.toSet()
-        val dockSlot = (-1 downTo -MAX_DOCK_ITEMS).firstOrNull { it !in occupied }
+        val dockSlot = (-1 downTo -dockSlots).firstOrNull { it !in occupied }
         if (dockSlot == null) {
             _state.update { it.copy(message = "Dock is full. Move an icon out first.") }
             return
@@ -1389,6 +1390,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (old == columns) return
         // Slots encode page/row/column with the column count, so re-encode them or icons jump.
         prefs.pinPositions = remapSlots(prefs.pinPositions, old, columns)
+        reload()
+    }
+
+    fun setShowDock(value: Boolean) {
+        prefs.showDock = value
+        refreshConfig()
+    }
+
+    fun setDockSlots(value: Int) {
+        val old = prefs.dockSlots
+        prefs.dockSlots = value
+        if (old == prefs.dockSlots) return
+        dockSlots = prefs.dockSlots
+        // Apps in dock slots that no longer exist move to free spots on Home.
+        val positions = prefs.pinPositions
+        val kept = positions.filterValues { it >= -dockSlots }
+        val pageSize = prefs.columns * HOME_ROWS
+        val used = kept.values.toMutableSet()
+        val moved = positions.filterValues { it < -dockSlots }.keys.associateWith {
+            val slot = (0 until MAX_HOME_PAGES).asSequence()
+                .flatMap { page -> (page * pageSize until page * pageSize + prefs.columns * HOME_GRID_ROWS).asSequence() }
+                .first { s -> s !in used }
+            used += slot
+            slot
+        }
+        prefs.pinPositions = kept + moved
         reload()
     }
 
@@ -2332,7 +2359,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .map { it.key }
                 .take(MAX_DOCK_ITEMS)
         } else emptyList()
-        val dockOrder = (legacyDock + alreadyDocked + oldBottomRow).distinct().take(MAX_DOCK_ITEMS)
+        val dockOrder = (legacyDock + alreadyDocked + oldBottomRow).distinct().take(dockSlots)
         dockOrder.forEachIndexed { index, component ->
             val slot = -(index + 1)
             result[component] = slot
@@ -2351,7 +2378,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val dockSet = dockOrder.toSet()
         val overflow = mutableListOf<Pair<ComponentName, Int>>()
         stored.entries.sortedBy { it.value }.forEach { (component, slot) ->
-            if (component in dockSet || slot < 0) return@forEach
+            if (component in dockSet) return@forEach
+            // Docked in a slot the DOCK SLOTS setting no longer shows: move it to Home.
+            if (slot < 0) { overflow += component to 0; return@forEach }
             val page = slot / pageSize
             val pageOffset = slot % pageSize
             if (pageOffset < homeCapacity && used.add(slot)) {

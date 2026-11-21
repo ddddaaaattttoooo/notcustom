@@ -381,7 +381,7 @@ fun HomeMenuSheet(state: LauncherState, viewModel: LauncherViewModel) {
 /** Settings pages, Pixel style: a list on the first screen, one page per topic. */
 private enum class SettingsPage(val title: String, val summary: String) {
     MAIN("Settings", ""),
-    HOME("Home screen", "Columns, rows, icon size, pages, labels and search bar"),
+    HOME("Home screen", "Columns, rows, icon size, pages, labels, search bar and dock"),
     ICONS("Icons", "Icon pack, themed and monochrome icons"),
     GLANCE("At a Glance", "Clock, battery, alarm and calendar events"),
     DRAWER("App drawer", "Hidden apps"),
@@ -579,6 +579,13 @@ fun LauncherSettingsScreen(
                             }
                             SwitchRow("APP LABELS", state.config.showLabels) { viewModel.setShowLabels(it) }
                             SwitchRow("SEARCH BAR", state.config.showSearch) { viewModel.setShowSearch(it) }
+                            SwitchRow("DOCK", state.config.showDock) { viewModel.setShowDock(it) }
+                            if (state.config.showDock) SettingSlider(
+                                label = "DOCK SLOTS",
+                                value = state.config.dockSlots.toFloat(),
+                                range = 3f..6f,
+                                steps = 2
+                            ) { viewModel.setDockSlots(it.roundToInt()) }
                         }
                         SettingsPage.ICONS -> {
                             var iconPackMenuOpen by remember { mutableStateOf(false) }

@@ -83,7 +83,9 @@ data class LauncherConfig(
     val themedIcons: Boolean = false,
     val showEvents: Boolean = false,
     val rows: Int = 6,
-    val liveIcons: Boolean = true
+    val liveIcons: Boolean = true,
+    val showDock: Boolean = true,
+    val dockSlots: Int = 5
 )
 
 const val MIN_HOME_GRID_ROWS = 4
@@ -95,7 +97,12 @@ const val HOME_ROWS = 9 // MAX_HOME_GRID_ROWS + 1
 // shortcut: a global read by the grid code instead of threading rows through every call; set before each reload, which recomposes Home
 @Volatile var homeGridRows = 6
 val HOME_GRID_ROWS: Int get() = homeGridRows
-const val MAX_DOCK_ITEMS = 5
+/** Most dock slots any setting allows; saved dock positions run -1 down to -MAX_DOCK_ITEMS. */
+const val MAX_DOCK_ITEMS = 6
+
+/** Dock slots in use, from the DOCK SLOTS setting. */
+// shortcut: a global like homeGridRows; set before each reload
+@Volatile var dockSlots = 5
 const val MAX_HOME_PAGES = 12
 
 enum class DrawerMode {
