@@ -503,7 +503,8 @@ fun AppCell(
             if (app.folderId != null) {
                 FolderIcon(app, config.iconSize, config.monochrome, viewModel, iconPackKey)
             } else {
-                AppIcon(icon, config.iconSize, config.monochrome)
+                val live = if (config.liveIcons) liveIconKind(app.packageName) else null
+                if (live != null) LiveIcon(live, config.iconSize) else AppIcon(icon, config.iconSize, config.monochrome)
             }
             val notified by NotificationDotService.packages.collectAsState()
             val hasDot = if (app.folderId != null) {
@@ -586,6 +587,76 @@ fun SearchPill(onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.65f)
             )
+        }
+    }
+}
+
+enum class LiveIconKind { CALENDAR, CLOCK }
+
+private val CALENDAR_APPS = setOf(
+    "com.google.android.calendar", "com.android.calendar", "com.samsung.android.calendar", "com.nothing.calendar"
+)
+private val CLOCK_APPS = setOf(
+    "com.google.android.deskclock", "com.android.deskclock", "com.sec.android.app.clockpackage", "com.nothing.deskclock"
+)
+
+fun liveIconKind(packageName: String): LiveIconKind? = when (packageName) {
+    in CALENDAR_APPS -> LiveIconKind.CALENDAR
+    in CLOCK_APPS -> LiveIconKind.CLOCK
+    else -> null
+}
+
+/** Calendar showing today's date, or a clock with the real time, in NotCustom's monochrome look. */
+@Composable
+fun LiveIcon(kind: LiveIconKind, sizeDp: Int) {
+    var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
+    LaunchedEffect(kind) {
+        while (true) {
+            now = java.time.LocalDateTime.now()
+            // Wake at the next minute so the clock hand and date flip on time.
+            kotlinx.coroutines.delay(60_000L - (System.currentTimeMillis() % 60_000L))
+        }
+    }
+    Box(
+        Modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(percent = 24))
+            .background(Color(0xFF151517)),
+        contentAlignment = Alignment.Center
+    ) {
+        when (kind) {
+            LiveIconKind.CALENDAR -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    now.format(java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.getDefault()))
+                        .uppercase(java.util.Locale.getDefault()),
+                    color = NothingRed,
+                    fontSize = (sizeDp * 0.16f).sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    now.dayOfMonth.toString(),
+                    color = Paper,
+                    fontSize = (sizeDp * 0.42f).sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            LiveIconKind.CLOCK -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding((sizeDp * 0.14f).dp)) {
+                val c = center
+                val r = size.minDimension / 2f
+                // 12 hour dots, like a dot-matrix dial
+                for (i in 0 until 12) {
+                    val a = Math.toRadians(i * 30.0 - 90)
+                    drawCircle(Paper.copy(alpha = 0.6f), r * 0.06f, Offset(c.x + r * 0.92f * kotlin.math.cos(a).toFloat(), c.y + r * 0.92f * kotlin.math.sin(a).toFloat()))
+                }
+                fun hand(angle: Double, length: Float, width: Float, color: Color) {
+                    val a = Math.toRadians(angle - 90)
+                    drawLine(color, c, Offset(c.x + r * length * kotlin.math.cos(a).toFloat(), c.y + r * length * kotlin.math.sin(a).toFloat()), width, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                hand((now.hour % 12 + now.minute / 60.0) * 30, 0.5f, r * 0.12f, Paper)
+                hand(now.minute * 6.0, 0.75f, r * 0.08f, Paper)
+                drawCircle(NothingRed, r * 0.09f, c)
+            }
         }
     }
 }

@@ -80,7 +80,8 @@ data class LauncherConfig(
     val monochrome: Boolean = false,
     val themedIcons: Boolean = false,
     val showEvents: Boolean = false,
-    val rows: Int = 6
+    val rows: Int = 6,
+    val liveIcons: Boolean = true
 )
 
 const val MIN_HOME_GRID_ROWS = 4

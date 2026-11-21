@@ -603,6 +603,7 @@ fun LauncherSettingsScreen(
                                 }
                             }
                             SwitchRow("THEMED ICONS", state.config.themedIcons) { viewModel.setThemedIcons(it) }
+                    SwitchRow("LIVE ICONS", state.config.liveIcons) { viewModel.setLiveIcons(it) }
                             Text(
                                 "Light-on-dark icons like Pixel, for every app. Apps without their own themed icon get one made from their normal icon.",
                                 style = MaterialTheme.typography.bodySmall,

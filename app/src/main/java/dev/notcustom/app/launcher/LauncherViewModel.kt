@@ -1455,6 +1455,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         refreshConfig()
     }
 
+    fun setLiveIcons(value: Boolean) {
+        prefs.liveIcons = value
+        refreshConfig()
+    }
+
     fun setShowEvents(value: Boolean) {
         prefs.showEvents = value
         refreshConfig()
