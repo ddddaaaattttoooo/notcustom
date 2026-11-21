@@ -1348,7 +1348,7 @@ private fun HomePage(
         if (appsBySlot.isEmpty() && pageWidgets.isEmpty() && homeDrag == null) {
             Text(
                 if (page == 0) "Swipe up for apps. Long-press the home screen for widgets and settings."
-                else "Empty page. Drag apps here from the drawer, or use − / + below.",
+                else "Empty page. Drag apps here from the drawer, or long-press for PAGES to remove it.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 textAlign = TextAlign.Center,
