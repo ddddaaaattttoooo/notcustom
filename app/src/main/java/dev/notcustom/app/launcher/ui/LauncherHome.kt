@@ -193,6 +193,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var homeDrag by remember { mutableStateOf<HomeDrag?>(null) }
     var widgetDrag by remember { mutableStateOf<WidgetDrag?>(null) }
     var drawerDrag by remember { mutableStateOf<DrawerDrag?>(null) }
+    /** Pixels the finger has pulled the drawer up from the bottom; null when not pulling. */
+    var drawerPull by remember { mutableStateOf<Float?>(null) }
+    /** Bumped when a pull is let go too early, so the drawer slides back down. */
+    var drawerReturn by remember { mutableIntStateOf(0) }
+    val touchSlopPx = with(LocalDensity.current) { 12.dp.toPx() }
     var selectedWidgetId by remember { mutableStateOf<Int?>(null) }
     val widgetPressGate = remember { WidgetPressGate() }
     val homeEditing = homeDrag != null || widgetDrag != null
@@ -472,26 +477,38 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     var vertical = 0f
                     var horizontal = 0f
                     var triggered = false
+                    var pulling = false
+                    val velocity = androidx.compose.ui.input.pointer.util.VelocityTracker()
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        velocity.addPosition(change.uptimeMillis, change.position)
                         if (change.changedToUp()) break
                         if (widgetPressGate.down) break
                         val delta = change.positionChange()
                         vertical += delta.y
                         horizontal += abs(delta.x)
-                        if (!triggered && homeDragActiveState.value) break
-                        if (!triggered && abs(vertical) > swipeThreshold &&
-                            abs(vertical) > horizontal * 1.15f
-                        ) {
+                        if (!triggered && !pulling && homeDragActiveState.value) break
+                        // Upward: the drawer follows the finger from the first clear vertical move.
+                        if (!pulling && !triggered && vertical < -touchSlopPx && abs(vertical) > horizontal * 1.15f) {
+                            pulling = true
+                        }
+                        if (pulling) {
+                            drawerPull = (-vertical).coerceAtLeast(0f)
+                            change.consume()
+                            continue
+                        }
+                        if (!triggered && vertical > swipeThreshold && abs(vertical) > horizontal * 1.15f) {
                             triggered = true
-                            if (vertical < 0f) {
-                                viewModel.openDrawer()
-                            } else {
-                                viewModel.openNotificationsFromHome()
-                            }
+                            viewModel.openNotificationsFromHome()
                         }
                         if (triggered) change.consume()
+                    }
+                    if (pulling) {
+                        val flingUp = velocity.calculateVelocity().y < -1200f
+                        val open = flingUp || (drawerPull ?: 0f) > rootSize.height * 0.2f
+                        drawerPull = null
+                        if (open) viewModel.openDrawer() else drawerReturn++
                     }
                 }
             }
@@ -794,14 +811,20 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
         val drawerHiddenOffset =
             if (rootSize.height > 0) rootSize.height.toFloat() + 240f else 10000f
-        val drawerSlide by animateFloatAsState(
-            targetValue = if (state.drawerOpen) 0f else drawerHiddenOffset,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            ),
-            label = "drawerSlide"
-        )
+        val drawerAnim = remember { androidx.compose.animation.core.Animatable(10000f) }
+        val pull = drawerPull
+        LaunchedEffect(pull, state.drawerOpen, drawerHiddenOffset, drawerReturn) {
+            val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+            when {
+                // Finger on screen: sit right under it (the drawer's top edge follows the swipe).
+                pull != null -> {
+                    drawerAnim.snapTo((rootSize.height - pull).coerceIn(0f, drawerHiddenOffset))
+                }
+                state.drawerOpen -> drawerAnim.animateTo(0f, spec)
+                else -> drawerAnim.animateTo(drawerHiddenOffset, spec)
+            }
+        }
+        val drawerSlide = drawerAnim.value
         Box(
             Modifier
                 .fillMaxSize()
