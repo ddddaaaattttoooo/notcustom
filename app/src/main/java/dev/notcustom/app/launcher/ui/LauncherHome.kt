@@ -543,6 +543,28 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     }
                 )
             }
+            .pointerInput(state.drawerOpen, state.pagesOpen, state.settingsOpen) {
+                if (state.drawerOpen || state.pagesOpen || state.settingsOpen) return@pointerInput
+                // Pinch in with two fingers: page overview.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var start = 0f
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.isEmpty()) break
+                        if (pressed.size >= 2) {
+                            val distance = (pressed[0].position - pressed[1].position).getDistance()
+                            if (start == 0f) start = distance
+                            else if (distance < start * 0.65f) {
+                                pressed.forEach { it.consume() }
+                                viewModel.openPages()
+                                break
+                            }
+                        }
+                    }
+                }
+            }
     ) {
         if (wallpaper != null) {
             Image(
@@ -944,6 +966,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
         if (state.settingsOpen) {
             LauncherSettingsScreen(state, viewModel)
+        }
+        if (state.pagesOpen) {
+            PageOverview(state, viewModel)
         }
 
         if (state.widgetPickerOpen) {

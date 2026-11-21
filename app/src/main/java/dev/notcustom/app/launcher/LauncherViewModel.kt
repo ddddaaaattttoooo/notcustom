@@ -68,6 +68,7 @@ data class LauncherState(
     val nothingCards: List<NothingCards.Meta> = emptyList(),
     val suggested: List<LauncherApp> = emptyList(),
     val newApps: Set<String> = emptySet(),
+    val pagesOpen: Boolean = false,
     /** Bumped to put the cursor in the drawer's search field. */
     val focusSearch: Int = 0,
     val homeMenuOpen: Boolean = false,
@@ -596,7 +597,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun onHomePressed(alreadyOnHome: Boolean) {
         val current = _state.value
         val overlayOpen = current.drawerOpen || current.menuApp != null || current.homeMenuOpen ||
-            current.settingsOpen || current.widgetPickerOpen || current.openFolder != null
+            current.settingsOpen || current.widgetPickerOpen || current.openFolder != null || current.pagesOpen
         _state.update {
             it.copy(
                 drawerOpen = false,
@@ -604,6 +605,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 menuApp = null,
                 homeMenuOpen = false,
                 settingsOpen = false,
+                pagesOpen = false,
                 widgetPickerOpen = false,
                 widgetPickerPackage = null,
                 openFolder = null
@@ -731,6 +733,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (clamped == current.currentPage) return
         prefs.currentPage = clamped
         _state.update { it.copy(currentPage = clamped) }
+    }
+
+    fun openPages() {
+        _state.update { it.copy(pagesOpen = true, homeMenuOpen = false, menuApp = null) }
+    }
+
+    fun closePages() {
+        _state.update { it.copy(pagesOpen = false) }
+    }
+
+    /** Trades two Home pages, apps and widgets included. */
+    fun swapPages(a: Int, b: Int) {
+        val current = _state.value
+        if (a !in 0 until current.pageCount || b !in 0 until current.pageCount || a == b) return
+        val pageSize = current.config.columns * HOME_ROWS
+        prefs.pinPositions = current.pinPositions.mapValues { (_, slot) -> swapPageSlot(slot, a, b, pageSize) }
+        prefs.widgetPlacements = current.widgetPlacements.mapValues { (_, p) ->
+            when (p.page) { a -> p.copy(page = b); b -> p.copy(page = a); else -> p }
+        }
+        if (current.currentPage == a) prefs.currentPage = b else if (current.currentPage == b) prefs.currentPage = a
+        reload()
+    }
+
+    fun removePage(page: Int) {
+        setCurrentPage(page)
+        removeCurrentPage()
     }
 
     fun removeCurrentPage() {

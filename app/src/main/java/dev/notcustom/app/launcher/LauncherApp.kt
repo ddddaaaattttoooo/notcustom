@@ -134,3 +134,13 @@ const val MAX_SUGGESTIONS = 6
 /** Big folders sit on the widget layer with ids from here up (Nothing cards use 1_000_000_000 until this). */
 const val BIG_FOLDER_BASE = 2_000_000_000
 fun isBigFolder(id: Int) = id >= BIG_FOLDER_BASE
+
+/** The slot an item lands on when pages [a] and [b] trade places (dock slots and other pages stay). */
+fun swapPageSlot(slot: Int, a: Int, b: Int, pageSize: Int): Int {
+    if (slot < 0) return slot
+    return when (slot / pageSize) {
+        a -> b * pageSize + slot % pageSize
+        b -> a * pageSize + slot % pageSize
+        else -> slot
+    }
+}

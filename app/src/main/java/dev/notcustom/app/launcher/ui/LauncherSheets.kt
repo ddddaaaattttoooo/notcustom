@@ -349,6 +349,7 @@ fun HomeMenuSheet(state: LauncherState, viewModel: LauncherViewModel) {
             Spacer(Modifier.height(8.dp))
             MenuAction("ADD WIDGET") { viewModel.openWidgetPicker() }
             MenuAction("ADD PAGE") { viewModel.addPage() }
+            MenuAction("PAGES") { viewModel.openPages() }
             if (state.pageCount > 1) {
                 MenuAction("REMOVE PAGE") { viewModel.removeCurrentPage() }
             }
