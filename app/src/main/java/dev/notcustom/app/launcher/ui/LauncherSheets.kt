@@ -878,13 +878,6 @@ fun LauncherSettingsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Paper
                             )
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                "No root. Nothing Launcher is untouched - this is a separate home screen " +
-                                    "you can switch to or away from anytime.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Muted
-                            )
                         }
                     }
                 }
