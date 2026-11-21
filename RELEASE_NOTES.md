@@ -1,3 +1,11 @@
+## NotCustom 0.4.6-beta
+
+- Widgets can be resized from all four sides: long-press a widget and drag any red handle (the corner handle still works too)
+- Apps dragged out of the app drawer now sit under your finger from the moment you pick them up
+- Apps in the drawer's SUGGESTED row can be dragged onto Home too
+- MAKE BIG FOLDER now grows the folder from where it already is instead of moving it to the first free space
+- Fixed the on-screen keyboard staying open on Home on phones with a hardware keyboard
+
 ## NotCustom 0.4.5-beta
 
 - Phones with a hardware keyboard (like the Unihertz Titan) and external USB or Bluetooth keyboards: typing on Home now opens search instantly with what you typed (thanks to viperxxm103 for reporting and testing)
