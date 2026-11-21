@@ -1255,8 +1255,9 @@ private fun HomePage(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gapX = 4.dp
-        val gapY = 10.dp
-        val rowHeight = ((maxHeight - 42.dp) / HOME_GRID_ROWS).coerceAtLeast(60.dp)
+        val gapY = 4.dp
+        // Room for every row plus the gaps between them and the grid padding (4 + 8), so the last row isn't clipped.
+        val rowHeight = ((maxHeight - 12.dp - gapY * (HOME_GRID_ROWS - 1)) / HOME_GRID_ROWS).coerceAtLeast(48.dp)
         val slotHeight = rowHeight
         val cellWidth = (maxWidth - gapX * (config.columns - 1)) / config.columns
         LazyVerticalGrid(
@@ -1696,7 +1697,7 @@ private fun WidgetView(
     var hostView by remember(id) { mutableStateOf<AppWidgetHostView?>(null) }
     var preview by remember(id, size) { mutableStateOf(size) }
     val previewWidth = cellWidth * preview.columns + 4.dp * (preview.columns - 1)
-    val previewHeight = rowHeight * preview.rows + 10.dp * (preview.rows - 1)
+    val previewHeight = rowHeight * preview.rows + 4.dp * (preview.rows - 1)
     val currentSize = rememberUpdatedState(size)
     val currentOnSelect = rememberUpdatedState(onSelect)
     val currentOnDragStart = rememberUpdatedState(onDragStart)
