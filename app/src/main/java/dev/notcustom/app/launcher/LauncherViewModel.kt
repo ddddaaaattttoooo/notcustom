@@ -723,7 +723,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefs.pageCount = pageCount
         prefs.currentPage = page
         _state.update {
-            it.copy(pageCount = pageCount, currentPage = page, message = "Page ${page + 1} added")
+            it.copy(pageCount = pageCount, currentPage = page, homeMenuOpen = false, message = "Page ${page + 1} added")
         }
     }
 
