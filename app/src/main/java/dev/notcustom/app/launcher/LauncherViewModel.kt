@@ -1487,6 +1487,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         val app = getApplication<Application>()
         if (NothingCards.available(app)) {
+            NothingCards.installCrashBreaker(app)
             NothingCards.connect(app)
             viewModelScope.launch(Dispatchers.IO) {
                 // Once connected, ask every placed card for its current view.
@@ -1526,6 +1527,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val pendingCardSizes = HashMap<Int, WidgetSize>()
+
+    fun resumeNothingCards() {
+        NothingCards.setPaused(getApplication(), false)
+        startWidgets()
+        _state.update { it.copy(message = "Nothing widgets back on") }
+    }
 
     private fun deleteWidgetId(id: Int) {
         if (NothingCards.isCard(id)) {

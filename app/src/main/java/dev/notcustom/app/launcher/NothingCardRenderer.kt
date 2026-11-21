@@ -25,7 +25,10 @@ object NothingCardRenderer {
     private class Shown(val layoutKey: String, val root: View)
 
     fun render(frame: FrameLayout, key: Int, json: String?) {
-        if (json == null) return placeholder(frame, "Loading Nothing widget…")
+        if (json == null) {
+            val paused = NothingCards.paused(frame.context)
+            return placeholder(frame, if (paused) "Nothing widgets paused after a crash" else "Loading Nothing widget…")
+        }
         val card = runCatching { JSONObject(json) }.getOrNull() ?: return placeholder(frame, "Nothing widget")
         val config = card.obj("config_info") ?: return placeholder(frame, "Nothing widget")
         val pkg = config.optString("package_name")
@@ -86,8 +89,15 @@ object NothingCardRenderer {
         }.onFailure { Log.w(TAG, "package context $pkg", it) }.getOrNull() ?: return null
     }
 
-    fun isTrustedProvider(context: Context, pkg: String): Boolean {
-        if (pkg.isEmpty() || pkg == context.packageName) return false
+    /** Nothing's own card apps; only these may have their code loaded into NotCustom. */
+    private val CARD_PACKAGES = setOf(
+        "com.nothing.hearthstone", "com.nothing.weather", "com.nothing.communitywidgets", "com.nothing.aiwidget",
+        "com.nothing.ntessentialspace", "com.nothing.soundrecorder", "com.nothing.camera", "com.nothing.smartcenter"
+    )
+
+    fun isTrustedProvider(context: Context, pkg: String): Boolean = pkg in CARD_PACKAGES && isSystemApp(context, pkg)
+
+    fun isSystemApp(context: Context, pkg: String): Boolean {
         val flags = runCatching { context.packageManager.getApplicationInfo(pkg, 0).flags }.getOrNull() ?: return false
         return flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     }
@@ -99,6 +109,8 @@ object NothingCardRenderer {
             runCatching {
                 if (name == "set_remote_view_service") {
                     val intent = intentFrom(item.obj(name) ?: return@runCatching, pkg)
+                    // Same rule as taps: the card may only bind its own app's service.
+                    if ((intent.component?.packageName ?: intent.`package`) != pkg) return@runCatching
                     method(view, "setRemoteServiceIntent", Intent::class.java)?.invoke(view, intent)
                 } else if (name.startsWith("set")) {
                     invokeSetter(view, name, item.get(name))

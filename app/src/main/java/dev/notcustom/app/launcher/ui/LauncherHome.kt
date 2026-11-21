@@ -1445,6 +1445,8 @@ private class WidgetTouchLayer(context: Context) : FrameLayout(context) {
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        // Keep the gesture when the child ignores the press (empty or loading cards), so long-press-drag still works.
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) return true
         if (!longPressed) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE -> {

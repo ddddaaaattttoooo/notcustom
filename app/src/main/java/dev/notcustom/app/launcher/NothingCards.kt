@@ -69,9 +69,35 @@ object NothingCards {
     private val _connected = MutableStateFlow(false)
     val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
-    fun available(context: Context): Boolean = runCatching {
-        context.packageManager.getPackageInfo(SERVICE_PKG, 0); true
-    }.getOrDefault(false)
+    /** Only a preinstalled card service counts, so a look-alike app can't feed NotCustom cards. */
+    fun available(context: Context): Boolean = !paused(context) && NothingCardRenderer.isSystemApp(context, SERVICE_PKG)
+
+    private const val PREFS = "nothing_cards"
+
+    /** Set after a Nothing view crashed NotCustom, so Home can't crash-loop; cleared when cards are re-enabled. */
+    fun paused(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("paused", false)
+
+    fun setPaused(context: Context, value: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("paused", value).commit()
+    }
+
+    /** If a crash comes from Nothing's code, pause cards before the app dies. */
+    private var breakerInstalled = false
+
+    fun installCrashBreaker(context: Context) {
+        if (breakerInstalled) return
+        breakerInstalled = true
+        val app = context.applicationContext
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            val fromCards = generateSequence(error) { it.cause }.any { e ->
+                e.stackTrace.any { it.className.startsWith("com.nothing.") }
+            }
+            if (fromCards) runCatching { setPaused(app, true) }
+            previous?.uncaughtException(thread, error)
+        }
+    }
 
     private val callback = object : Binder() {
         init { attachInterface(null, CALLBACK) }

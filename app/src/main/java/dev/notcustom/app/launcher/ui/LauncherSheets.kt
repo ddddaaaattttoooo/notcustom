@@ -725,6 +725,16 @@ fun LauncherSettingsScreen(
                                 ) {
                                     Text("CLEAR ALL WIDGETS", style = MaterialTheme.typography.labelSmall)
                                 }
+                                if (dev.notcustom.app.launcher.NothingCards.paused(context)) {
+                                    Spacer(Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = viewModel::resumeNothingCards,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, Line)
+                                    ) {
+                                        Text("RESUME NOTHING WIDGETS", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
                         }
                         SettingsPage.ACCESS -> {
