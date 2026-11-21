@@ -90,12 +90,21 @@ object NothingCards {
         breakerInstalled = true
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
+        val own = app.classLoader
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // Card code is obfuscated, so spot it as classes NotCustom itself can't load.
             val fromCards = generateSequence(error) { it.cause }.any { e ->
-                e.stackTrace.any { it.className.startsWith("com.nothing.") }
+                e.message?.contains("com/nothing/") == true || e.stackTrace.any { frame ->
+                    frame.className.startsWith("com.nothing.") ||
+                        runCatching { Class.forName(frame.className, false, own) }.isFailure
+                }
             }
-            if (fromCards) runCatching { setPaused(app, true) }
-            previous?.uncaughtException(thread, error)
+            when {
+                // A Nothing background task (e.g. its analytics) failed: drop it, keep Home running.
+                fromCards && thread !== android.os.Looper.getMainLooper().thread -> Log.w(TAG, "card background error", error)
+                fromCards -> { runCatching { setPaused(app, true) }; previous?.uncaughtException(thread, error) }
+                else -> previous?.uncaughtException(thread, error)
+            }
         }
     }
 

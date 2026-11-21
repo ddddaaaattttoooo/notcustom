@@ -204,7 +204,11 @@ fun WidgetPickerSheet(
                     Spacer(Modifier.height(14.dp))
                     WidgetSearch(query) { query = it }
                     Spacer(Modifier.height(14.dp))
-                    if (filtered.isEmpty()) {
+                    val cards = if (state.widgetPickerPackage != null) emptyList() else state.nothingCards.filter {
+                        query.isBlank() || it.label(context).contains(query, ignoreCase = true) ||
+                            it.appLabel(context).contains(query, ignoreCase = true)
+                    }
+                    if (filtered.isEmpty() && cards.isEmpty()) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
@@ -236,10 +240,6 @@ fun WidgetPickerSheet(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = PaddingValues(bottom = 4.dp)
                         ) {
-                            val cards = if (state.widgetPickerPackage != null) emptyList() else state.nothingCards.filter {
-                                query.isBlank() || it.label(context).contains(query, ignoreCase = true) ||
-                                    it.appLabel(context).contains(query, ignoreCase = true)
-                            }
                             if (cards.isNotEmpty()) {
                                 item(key = "nothing-title", span = { GridItemSpan(maxLineSpan) }) {
                                     SectionTitle("NOTHING", "Nothing's own widgets, from the Nothing apps on this phone")

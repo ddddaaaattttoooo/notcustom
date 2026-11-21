@@ -43,7 +43,10 @@ object NothingCardRenderer {
             }.onFailure { Log.w(TAG, "inflate $layoutKey", it) }.getOrNull()
                 ?: return placeholder(frame, "Can't show this widget")
             frame.removeAllViews()
-            frame.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            // Nothing's views load resources through their parent's context, so the parent must be Nothing's too.
+            val holder = FrameLayout(context)
+            holder.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            frame.addView(holder, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             frame.tag = Shown(layoutKey, view)
             view
         }
