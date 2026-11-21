@@ -19,7 +19,9 @@ data class LauncherApp(
     /** Set for a Home folder. */
     val folderId: String? = null,
     /** Folder contents, carried on the item so the folder icon redraws when they change. */
-    val folderApps: List<ComponentName> = emptyList()
+    val folderApps: List<ComponentName> = emptyList(),
+    /** When the app was first installed, for the drawer's NEW mark. */
+    val installedAt: Long = 0L
 ) {
     val key: String get() = "${component.flattenToString()}#${user.hashCode()}"
     val isApp: Boolean get() = shortcutId == null && folderId == null

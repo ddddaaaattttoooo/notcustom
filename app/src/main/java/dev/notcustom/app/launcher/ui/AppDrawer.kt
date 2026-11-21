@@ -1,5 +1,9 @@
 package dev.notcustom.app.launcher.ui
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import android.graphics.Rect
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -107,6 +111,7 @@ fun AppDrawer(
     LaunchedEffect(state.drawerOpen) { if (!state.drawerOpen) openFolder = null }
     BackHandler(enabled = openFolder != null) { openFolder = null }
     val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val dismissThreshold = with(LocalDensity.current) { 72.dp.toPx() }
     var dismissDrag by remember { mutableFloatStateOf(0f) }
@@ -273,8 +278,8 @@ fun AppDrawer(
                     }
                 } else {
                     when (state.drawerMode) {
-                        DrawerMode.LIST -> LazyColumn(
-                            modifier = Modifier.weight(1f).nestedScroll(pullDownToExit),
+                        DrawerMode.LIST -> Box(Modifier.weight(1f)) { LazyColumn(
+                            modifier = Modifier.fillMaxSize().nestedScroll(pullDownToExit),
                             state = listState,
                             contentPadding = PaddingValues(bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -291,10 +296,12 @@ fun AppDrawer(
                                 )
                             }
                         }
+                            if (state.search.isBlank()) AlphabetStrip(filtered, Modifier.align(Alignment.CenterEnd)) { scope.launch { listState.scrollToItem(it) } }
+                        }
 
-                        DrawerMode.GRID -> LazyVerticalGrid(
+                        DrawerMode.GRID -> Box(Modifier.weight(1f)) { LazyVerticalGrid(
                             columns = GridCells.Fixed(state.config.columns),
-                            modifier = Modifier.weight(1f).nestedScroll(pullDownToExit),
+                            modifier = Modifier.fillMaxSize().nestedScroll(pullDownToExit),
                             state = gridState,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -317,6 +324,8 @@ fun AppDrawer(
                                     onDragCancel = { onAppDragCancel?.invoke() }
                                 )
                             }
+                        }
+                            if (state.search.isBlank()) AlphabetStrip(filtered, Modifier.align(Alignment.CenterEnd)) { scope.launch { gridState.scrollToItem(it) } }
                         }
 
                         DrawerMode.SMART -> {
@@ -754,4 +763,47 @@ private fun SearchField(
             }
         }
     )
+}
+
+/** A-Z strip on the drawer's edge: touch or slide over a letter to jump to the first app starting with it. */
+@Composable
+private fun AlphabetStrip(apps: List<LauncherApp>, modifier: Modifier = Modifier, onJump: (Int) -> Unit) {
+    val letters = remember(apps) {
+        apps.mapIndexedNotNull { i, app ->
+            app.label.firstOrNull()?.uppercaseChar()?.let { c -> (if (c.isLetter()) c else '#') to i }
+        }.distinctBy { it.first }
+    }
+    if (letters.size < 2) return
+    var active by remember { mutableStateOf<Char?>(null) }
+    var height by remember { mutableIntStateOf(1) }
+    fun pick(y: Float) {
+        val i = (y / height * letters.size).toInt().coerceIn(0, letters.lastIndex)
+        if (letters[i].first != active) {
+            active = letters[i].first
+            onJump(letters[i].second)
+        }
+    }
+    Column(
+        modifier
+            .width(22.dp)
+            .onSizeChanged { height = it.height.coerceAtLeast(1) }
+            .pointerInput(letters) {
+                detectVerticalDragGestures(
+                    onDragStart = { pick(it.y) },
+                    onDragEnd = { active = null },
+                    onDragCancel = { active = null }
+                ) { change, _ -> pick(change.position.y) }
+            }
+            .pointerInput(letters) { detectTapGestures(onPress = { pick(it.y); tryAwaitRelease(); active = null }) },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        letters.forEach { (c, _) ->
+            Text(
+                c.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (c == active) NothingRed else Muted,
+                modifier = Modifier.padding(vertical = 1.dp)
+            )
+        }
+    }
 }

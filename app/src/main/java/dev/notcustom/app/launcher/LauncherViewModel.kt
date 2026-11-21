@@ -67,6 +67,7 @@ data class LauncherState(
     val settingsOpen: Boolean = false,
     val nothingCards: List<NothingCards.Meta> = emptyList(),
     val suggested: List<LauncherApp> = emptyList(),
+    val newApps: Set<String> = emptySet(),
     val homeMenuOpen: Boolean = false,
     val widgets: List<Int> = emptyList(),
     val widgetSizes: Map<Int, WidgetSize> = emptyMap(),
@@ -228,7 +229,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         iconPacks = iconPacks,
                         iconPack = iconPack,
                         iconRevision = it.iconRevision + 1,
-                        suggested = suggestions(apps, hidden)
+                        suggested = suggestions(apps, hidden),
+                        newApps = newApps(apps)
                     )
                 }
                 val byComponent = primaryByComponent(apps)
@@ -503,7 +505,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (app.isApp) {
                 val counts = prefs.launchCounts
                 prefs.launchCounts = counts + (app.key to (counts[app.key] ?: 0) + 1)
-                _state.update { it.copy(suggested = suggestions(it.apps, it.hidden)) }
+                _state.update { it.copy(suggested = suggestions(it.apps, it.hidden), newApps = it.newApps - app.key) }
             }
         }
         _state.update {
@@ -1552,6 +1554,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val pendingCardSizes = HashMap<Int, WidgetSize>()
 
+    /** Apps installed in the last 3 days and not opened yet. */
+    private fun newApps(apps: List<LauncherApp>): Set<String> {
+        val since = System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000
+        val counts = prefs.launchCounts
+        return apps.filter { it.installedAt > since && it.key !in counts }.map { it.key }.toSet()
+    }
+
     /** Most-opened visible apps, best first. */
     // shortcut: plain open counts with no time decay, so an app used a lot long ago stays; weight by recency if that bothers people
     private fun suggestions(apps: List<LauncherApp>, hidden: Set<String>): List<LauncherApp> {
@@ -2366,7 +2375,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         packageName = component.packageName,
                         user = user,
                         category = category,
-                        system = system
+                        system = system,
+                        installedAt = info.firstInstallTime
                     ).also { icons.remember(it.key, info) }
                 }
             }

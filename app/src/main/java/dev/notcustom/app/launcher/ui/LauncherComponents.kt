@@ -525,13 +525,20 @@ fun AppCell(
         }
         if (showLabel) {
             Spacer(Modifier.height(6.dp))
-            Text(
-                app.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            val isNew = !fromHome && app.key in viewModel.state.collectAsState().value.newApps
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isNew) {
+                    Box(Modifier.size(5.dp).background(NothingRed, CircleShape))
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    app.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
