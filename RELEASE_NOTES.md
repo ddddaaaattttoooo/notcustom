@@ -1,3 +1,14 @@
+## NotCustom 0.4.2-beta
+
+**Nothing widgets** (Nothing phones only)
+- ADD WIDGET has a new NOTHING section with Nothing's own widgets from the Nothing apps on your phone: music player, weather, clocks, battery, photos, quick settings, Playground and more
+- They run Nothing's real widget, so they look and animate like on the Nothing Launcher
+- Swipe the music widget left or right to change songs; Home page swiping pauses while your finger is on a Nothing widget
+- Searching the widget picker also finds Nothing widgets
+- Nothing widgets can be long-pressed, moved and removed like other widgets; a widget that is still loading shows a dark placeholder instead of an empty space
+- If a Nothing widget ever crashes, Nothing widgets pause instead of breaking Home; turn them back on in Settings > Widgets > RESUME NOTHING WIDGETS
+- NotCustom only connects to Nothing's preinstalled widget service and only runs widget code from Nothing's own apps
+
 ## NotCustom 0.4.1-beta
 
 - About now spells the developer's name correctly: ddddaaaattttoooo

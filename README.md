@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.1-beta"><img alt="Download NotCustom 0.4.1-beta" src="https://img.shields.io/badge/Download-NotCustom%200.4.1--beta-ed1c24?style=for-the-badge&logo=android&logoColor=white" /></a>
+  <a href="https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.2-beta"><img alt="Download NotCustom 0.4.2-beta" src="https://img.shields.io/badge/Download-NotCustom%200.4.2--beta-ed1c24?style=for-the-badge&logo=android&logoColor=white" /></a>
   <br />
   <a href="https://ko-fi.com/ddddaaaattttoooo"><img alt="Support NotCustom on Ko-fi" src="https://img.shields.io/badge/Support-on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" /></a>
   <a href="https://discord.gg/gr4uwUyYTG"><img alt="Join the Discord" src="https://img.shields.io/badge/Join-on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" /></a>
@@ -51,13 +51,18 @@ back any time.
 - **App drawer:** GRID, LIST or SMART, which sorts apps into categories like Nothing OS.
 - **Search:** apps, Android settings pages, quick maths (`12*3`) and web search.
 - **Icons:** icon packs, Pixel-style themed icons, or plain monochrome.
+- **Nothing widgets:** on Nothing phones, add Nothing's own widgets (music player, weather, clocks and more) straight from ADD WIDGET.
 - **Feels right:** haptics when you pick up and drop, notification dots, app shortcuts.
 - **Backup:** save your layout to a file and restore it on a new phone.
 - **System tweaks:** animation speed, font size and weight, screen timeout, auto-rotate and more.
 
+## Nothing widgets
+
+Nothing widgets only work on Nothing phones. They aren't copied into NotCustom: NotCustom shows the widgets from the Nothing apps already on your phone, so on other phones the NOTHING section doesn't appear. Only the music player widget has been tested so far. If a Nothing widget looks wrong or doesn't work, report it in the **#bug-reports** channel on our [Discord](https://discord.gg/gr4uwUyYTG) with your phone model and the widget's name.
+
 ## Install
 
-1. Download `NotCustom-0.4.1-beta-release.apk` from the [release page](https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.1-beta) on your phone.
+1. Download `NotCustom-0.4.2-beta-release.apk` from the [release page](https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.2-beta) on your phone.
 2. Open it and allow the install.
 3. Press **Home**, choose **NotCustom Home**, tap **Always**.
 

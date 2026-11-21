@@ -12,8 +12,8 @@ android {
         applicationId = "dev.notcustom.app"
         minSdk = 31
         targetSdk = 34
-        versionCode = 32
-        versionName = "0.4.1-beta"
+        versionCode = 33
+        versionName = "0.4.2-beta"
     }
 
     signingConfigs {
