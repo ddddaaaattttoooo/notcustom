@@ -260,6 +260,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     BackHandler(enabled = selectedWidgetId != null) { selectedWidgetId = null }
+    LaunchedEffect(state.resizeWidget) {
+        state.resizeWidget?.let {
+            selectedWidgetId = it
+            viewModel.clearWidgetResize()
+        }
+    }
 
     LaunchedEffect(homeDrag, homeDrag?.edgeDirection, state.currentPage, state.pageCount) {
         val drag = homeDrag ?: return@LaunchedEffect
@@ -1490,6 +1496,8 @@ private class WidgetPressGate {
 
 private class WidgetTouchLayer(context: Context) : FrameLayout(context) {
     var onLongPress: (() -> Unit)? = null
+    /** Long-press let go without dragging. */
+    var onLongPressUp: (() -> Unit)? = null
     var onDragStart: ((Float, Float) -> Unit)? = null
     var onDrag: ((Float, Float) -> Unit)? = null
     var onDragEnd: (() -> Unit)? = null
@@ -1535,6 +1543,8 @@ private class WidgetTouchLayer(context: Context) : FrameLayout(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPress)
+                // An intercepted UP never reaches onTouchEvent, so report the release here.
+                if (ev.actionMasked == MotionEvent.ACTION_UP && longPressed && !dragging) onLongPressUp?.invoke()
                 return longPressed
             }
         }
@@ -1565,7 +1575,7 @@ private class WidgetTouchLayer(context: Context) : FrameLayout(context) {
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                if (dragging) onDragEnd?.invoke()
+                if (dragging) onDragEnd?.invoke() else onLongPressUp?.invoke()
                 reset()
                 return true
             }
@@ -1827,7 +1837,13 @@ private fun WidgetView(
         AndroidView(
             factory = { ctx ->
                 val layer = WidgetTouchLayer(ctx).apply {
-                    this.onLongPress = { currentOnSelect.value(id) }
+                    if (isBigFolder(id)) {
+                        // Like a small folder: long-press opens its menu (RESIZE is in there); long-press + drag moves it.
+                        this.onLongPress = { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
+                        this.onLongPressUp = { viewModel.showBigFolderMenu(id) }
+                    } else {
+                        this.onLongPress = { currentOnSelect.value(id) }
+                    }
                     this.onDragStart = { x, y ->
                         val width = bounds.width().coerceAtLeast(1)
                         val height = bounds.height().coerceAtLeast(1)
@@ -1912,10 +1928,7 @@ private fun WidgetView(
                 Triple(Alignment.TopCenter, 0, -1),
                 Triple(Alignment.CenterEnd, 1, 0),
                 Triple(Alignment.BottomCenter, 0, 1)
-            ).filter { (_, hx, hy) ->
-                // On a 1-wide or 1-tall widget this handle would sit under the corner handle, which covers it.
-                !(hy == 1 && size.columns == 1) && !(hx == 1 && size.rows == 1)
-            }.forEach { (alignment, hx, hy) ->
+            ).forEach { (alignment, hx, hy) ->
                 Box(
                     Modifier
                         .align(alignment)
@@ -1929,38 +1942,6 @@ private fun WidgetView(
                             .clip(CircleShape)
                             .background(NothingRed)
                             .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-                    )
-                }
-            }
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(6.dp)
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(NothingRed)
-                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
-                    .resizeDrag(1, 1),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(Modifier.size(16.dp)) {
-                    val stroke = 2.dp.toPx()
-                    val color = Color.White
-                    val w = this.size.width
-                    val h = this.size.height
-                    drawLine(
-                        color,
-                        Offset(w * 0.25f, h * 0.75f),
-                        Offset(w * 0.75f, h * 0.25f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round
-                    )
-                    drawLine(
-                        color,
-                        Offset(w * 0.55f, h * 0.75f),
-                        Offset(w * 0.75f, h * 0.55f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round
                     )
                 }
             }

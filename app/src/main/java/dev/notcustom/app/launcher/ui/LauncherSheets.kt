@@ -179,14 +179,19 @@ fun AppMenuSheet(
                 MenuAction("REMOVE FROM FOLDER") { viewModel.removeFromFolder(app) }
             } else if (app.folderId != null) {
                 MenuAction("OPEN FOLDER") { viewModel.openFolder(app.folderId) }
-                MenuAction("MAKE BIG FOLDER") { viewModel.makeBigFolder(app) }
-                MenuAction("REMOVE FOLDER FROM HOME") { viewModel.unpin(app) }
+                val bigKey = viewModel.bigFolderKeyFor(app)
+                if (bigKey != null) {
+                    MenuAction("RESIZE") { viewModel.requestWidgetResize(bigKey) }
+                } else {
+                    MenuAction("MAKE BIG FOLDER") { viewModel.makeBigFolder(app) }
+                    MenuAction("REMOVE FOLDER FROM HOME") { viewModel.unpin(app) }
+                }
             } else {
                 MenuAction(if (pinned) "REMOVE FROM HOME" else "ADD TO HOME") {
                     if (pinned) viewModel.unpin(app) else viewModel.pin(app)
                 }
             }
-            if (inFolder == null) Box {
+            if (inFolder == null && viewModel.bigFolderKeyFor(app) == null) Box {
                 MenuAction(if (pinned) "MOVE TO PAGE" else "ADD TO PAGE") {
                     movePageMenuOpen = true
                 }

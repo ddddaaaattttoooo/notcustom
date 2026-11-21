@@ -78,6 +78,8 @@ data class LauncherState(
     val folders: Map<String, HomeFolder> = emptyMap(),
     val pinnedShortcuts: List<LauncherApp> = emptyList(),
     val openFolder: String? = null,
+    /** Widget the menu asked to show resize handles for. */
+    val resizeWidget: Int? = null,
     val widgetPickerOpen: Boolean = false,
     val widgetPickerPackage: String? = null,
     val widgetConfigRequest: Intent? = null,
@@ -673,6 +675,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissMenu() {
         _state.update { it.copy(menuApp = null) }
+    }
+
+    /** Long-press on a big folder opens the same menu as a small folder. */
+    fun showBigFolderMenu(key: Int) {
+        val folder = bigFolderId(key)?.let { _state.value.folders[it] } ?: return
+        showMenu(folder.toItem())
+    }
+
+    fun bigFolderKeyFor(app: LauncherApp): Int? = app.folderId?.let { bigFolderKey(it) }
+
+    fun requestWidgetResize(key: Int) {
+        _state.update { it.copy(menuApp = null, resizeWidget = key) }
+    }
+
+    fun clearWidgetResize() {
+        _state.update { it.copy(resizeWidget = null) }
     }
 
     fun openHomeMenu() {
