@@ -22,23 +22,28 @@ without root. Your phone's own launcher stays untouched, so you can switch
 back any time.
 
 <p align="center">
-  <img src="assets/screenshots/home.png" width="30%" alt="Home with the clock, next calendar event, apps, a widget and the dock" />
-  <img src="assets/screenshots/drawer.png" width="30%" alt="App drawer" />
+  <img src="assets/screenshots/home.png" width="30%" alt="Home with a big folder, a clock widget, live Calendar icon and the dock" />
+  <img src="assets/screenshots/drawer.png" width="30%" alt="App drawer with suggested apps and A-Z scroll" />
   <img src="assets/screenshots/smart.png" width="30%" alt="SMART drawer grouping apps into categories" />
 </p>
 <p align="center">
   <img src="assets/screenshots/folder.png" width="30%" alt="An open folder" />
-  <img src="assets/screenshots/menu.png" width="30%" alt="App menu with shortcuts" />
+  <img src="assets/screenshots/pages.png" width="30%" alt="Page overview" />
+  <img src="assets/screenshots/menu.png" width="30%" alt="App menu with rename, custom icon and shortcuts" />
+</p>
+<p align="center">
   <img src="assets/screenshots/search.png" width="30%" alt="Search showing a Wi-Fi settings shortcut and web search" />
-</p>
-<p align="center">
   <img src="assets/screenshots/settings.png" width="30%" alt="Settings with the update checker on top" />
-  <img src="assets/screenshots/glance.png" width="30%" alt="At a Glance settings with calendar events" />
-  <img src="assets/screenshots/tweaks.png" width="30%" alt="System tweaks: screen timeout, toggles and font weight" />
+  <img src="assets/screenshots/homesettings.png" width="30%" alt="Home screen settings: columns, rows, dock slots" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/icons.png" width="30%" alt="Icon settings with themed icons" />
+  <img src="assets/screenshots/icons.png" width="30%" alt="Icon settings: themed and live icons" />
+  <img src="assets/screenshots/gestures.png" width="30%" alt="Gestures: swipe down and double-tap actions" />
+  <img src="assets/screenshots/glance.png" width="30%" alt="At a Glance settings with calendar events" />
+</p>
+<p align="center">
   <img src="assets/screenshots/tweaks-top.png" width="30%" alt="NotCustom app with animation speed presets" />
+  <img src="assets/screenshots/tweaks.png" width="30%" alt="System tweaks: animation speed, screen timeout and toggles" />
   <img src="assets/screenshots/about.png" width="30%" alt="About page" />
 </p>
 
