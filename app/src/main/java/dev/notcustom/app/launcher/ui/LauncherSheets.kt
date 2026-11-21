@@ -179,6 +179,7 @@ fun AppMenuSheet(
                 MenuAction("REMOVE FROM FOLDER") { viewModel.removeFromFolder(app) }
             } else if (app.folderId != null) {
                 MenuAction("OPEN FOLDER") { viewModel.openFolder(app.folderId) }
+                MenuAction("MAKE BIG FOLDER") { viewModel.makeBigFolder(app) }
                 MenuAction("REMOVE FOLDER FROM HOME") { viewModel.unpin(app) }
             } else {
                 MenuAction(if (pinned) "REMOVE FROM HOME" else "ADD TO HOME") {

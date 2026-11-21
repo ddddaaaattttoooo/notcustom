@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.update
  */
 object NothingCards {
     const val ID_BASE = 1_000_000_000
-    fun isCard(id: Int) = id >= ID_BASE
+    fun isCard(id: Int) = id in ID_BASE until BIG_FOLDER_BASE
 
     private const val TAG = "NothingCards"
     private const val SERVICE_PKG = "com.nothing.cardservice"

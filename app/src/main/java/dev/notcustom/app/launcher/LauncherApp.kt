@@ -130,3 +130,7 @@ fun migrateSlot(slot: Int, columns: Int, oldRows: Int = 5, newRows: Int = HOME_R
 }
 
 const val MAX_SUGGESTIONS = 6
+
+/** Big folders sit on the widget layer with ids from here up (Nothing cards use 1_000_000_000 until this). */
+const val BIG_FOLDER_BASE = 2_000_000_000
+fun isBigFolder(id: Int) = id >= BIG_FOLDER_BASE

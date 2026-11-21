@@ -82,6 +82,14 @@ class LauncherPrefs(context: Context) {
             .getOrDefault(GestureAction.LOCK)
         set(value) = prefs.edit().putString("double_tap_action", value.name).apply()
 
+    /** Big folders on Home: widget key to folder id. */
+    var bigFolders: Map<Int, String>
+        get() = runCatching {
+            val json = JSONObject(prefs.getString("big_folders", null) ?: return emptyMap())
+            json.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.let { it to json.optString(k) } }.toMap()
+        }.getOrDefault(emptyMap())
+        set(value) = prefs.edit().putString("big_folders", JSONObject(value.mapKeys { it.key.toString() } as Map<*, *>).toString()).apply()
+
     var liveIcons: Boolean
         get() = prefs.getBoolean("live_icons", true)
         set(value) = prefs.edit().putBoolean("live_icons", value).apply()

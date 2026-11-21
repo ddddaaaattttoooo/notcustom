@@ -106,6 +106,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.notcustom.app.launcher.NothingCards
+import dev.notcustom.app.launcher.isBigFolder
 import dev.notcustom.app.launcher.NothingCardRenderer
 import dev.notcustom.app.launcher.HOME_ROWS
 import dev.notcustom.app.launcher.HOME_GRID_ROWS
@@ -1278,6 +1279,7 @@ private fun HomePage(
                 WidgetView(
                     id = id,
                     host = viewModel.widgetHost,
+                    viewModel = viewModel,
                     size = size,
                     rowHeight = rowHeight,
                     cellWidth = cellWidth,
@@ -1634,6 +1636,7 @@ private fun PageDots(
 private fun WidgetView(
     id: Int,
     host: AppWidgetHost,
+    viewModel: LauncherViewModel,
     size: WidgetSize,
     rowHeight: Dp,
     cellWidth: Dp,
@@ -1736,7 +1739,12 @@ private fun WidgetView(
                     this.onDragEnd = { currentOnDragEnd.value() }
                     this.onDragCancel = { currentOnDragCancel.value() }
                 }
-                val child = if (isCard) {
+                val child = if (isBigFolder(id)) {
+                    hostView = null
+                    androidx.compose.ui.platform.ComposeView(ctx).apply {
+                        setContent { BigFolder(id, viewModel) }
+                    }
+                } else if (isCard) {
                     hostView = null
                     android.widget.FrameLayout(ctx).also { cardFrame = it }
                 } else runCatching {

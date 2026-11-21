@@ -1,5 +1,8 @@
 package dev.notcustom.app.launcher.ui
 
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -215,6 +218,49 @@ fun FolderOverlay(
                 style = MaterialTheme.typography.labelSmall,
                 color = Muted
             )
+        }
+    }
+}
+
+/** A 2x2 folder on Home: its first apps open with one tap; the last tile opens the rest. */
+@Composable
+fun BigFolder(key: Int, viewModel: LauncherViewModel) {
+    val state by viewModel.state.collectAsState()
+    val folderId = viewModel.bigFolderId(key) ?: return
+    val folder = state.folders[folderId] ?: return
+    val apps = folder.apps.mapNotNull { viewModel.appFor(it) }
+    val showAll = apps.size <= 4
+    val tiles = if (showAll) apps else apps.take(3)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .padding(10.dp)
+    ) {
+        Text(folder.name, style = MaterialTheme.typography.labelSmall, color = Paper, maxLines = 1)
+        Spacer(Modifier.height(6.dp))
+        val cells = tiles.map<LauncherApp, LauncherApp?> { it } + if (showAll) emptyList() else listOf(null)
+        cells.chunked(2).forEach { row ->
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                row.forEach { app ->
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { if (app != null) viewModel.launch(app, fromHome = true) else viewModel.openFolder(folderId) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (app != null) {
+                            MiniIcon(app, 48.dp, state.config.monochrome, viewModel, state.iconPack.orEmpty() + "#" + state.iconRevision)
+                        } else {
+                            Text("+${apps.size - 3}", style = MaterialTheme.typography.titleMedium, color = Paper)
+                        }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

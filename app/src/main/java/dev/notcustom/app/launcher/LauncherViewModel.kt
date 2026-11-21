@@ -316,12 +316,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Drops vanished apps from folders; a folder left with one app turns back into that app. */
     private fun cleanFolders(validApps: Set<ComponentName>): List<HomeFolder> {
         val saved = prefs.folders
+        val bigFolderIds = prefs.bigFolders.values.toSet()
         val positions = prefs.pinPositions.toMutableMap()
         var positionsChanged = false
         val kept = mutableListOf<HomeFolder>()
         saved.forEach { folder ->
             val apps = folder.apps.filter { it in validApps }.distinct()
             val component = folderComponent(folder.id)
+            // Big folders live on the widget layer, not in a Home slot.
+            if (folder.id in bigFolderIds) {
+                val apps2 = folder.apps.filter { it in validApps }.distinct()
+                if (apps2.isNotEmpty()) kept += folder.copy(apps = apps2)
+                return@forEach
+            }
             val slot = positions[component] ?: return@forEach
             if (apps.size >= 2) {
                 kept += folder.copy(apps = apps)
@@ -1606,6 +1613,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val pendingCardSizes = HashMap<Int, WidgetSize>()
 
+    fun bigFolderId(key: Int): String? = prefs.bigFolders[key]
+
+    /** Turns a Home folder into a 2x2 big folder whose apps open with one tap. */
+    fun makeBigFolder(folderApp: LauncherApp) {
+        val folderId = folderApp.folderId ?: return
+        val key = (prefs.bigFolders.keys.maxOrNull() ?: (BIG_FOLDER_BASE - 1)) + 1
+        prefs.bigFolders = prefs.bigFolders + (key to folderId)
+        val positions = _state.value.pinPositions - folderApp.component
+        val (pinned, dock) = writePlacements(positions)
+        _state.update { it.copy(pinned = pinned, dock = dock, pinPositions = positions, menuApp = null) }
+        pendingCardSizes[key] = WidgetSize(2, 2)
+        commitWidget(key)
+    }
+
     fun renameApp(app: LauncherApp, name: String) {
         val trimmed = name.trim()
         prefs.labelOverrides = if (trimmed.isEmpty()) prefs.labelOverrides - app.key
@@ -1671,6 +1692,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun deleteWidgetId(id: Int) {
+        if (isBigFolder(id)) {
+            // Removing a big folder deletes the folder; its apps stay in the drawer.
+            val folderId = prefs.bigFolders[id]
+            prefs.bigFolders = prefs.bigFolders - id
+            if (folderId != null) prefs.folders = prefs.folders.filter { it.id != folderId }
+            _state.update { it.copy(folders = it.folders - (folderId ?: "")) }
+            return
+        }
         if (NothingCards.isCard(id)) {
             viewModelScope.launch(Dispatchers.IO) { NothingCards.delete(id) }
         } else {
@@ -2068,7 +2097,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun widgetLabel(id: Int): String = if (NothingCards.isCard(id)) "Nothing widget" else runCatching {
+    fun widgetLabel(id: Int): String = if (isBigFolder(id)) "Big folder" else if (NothingCards.isCard(id)) "Nothing widget" else runCatching {
         widgetManager.getAppWidgetInfo(id)
             ?.loadLabel(getApplication<Application>().packageManager)
             ?.toString()
@@ -2103,7 +2132,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadWidgets(): List<Int> {
-        val ids = prefs.widgets.filter { NothingCards.isCard(it) || widgetManager.getAppWidgetInfo(it) != null }
+        val folderIds = prefs.folders.map { it.id }.toSet()
+        val big = prefs.bigFolders
+        val ids = prefs.widgets.filter {
+            if (isBigFolder(it)) big[it] in folderIds
+            else NothingCards.isCard(it) || widgetManager.getAppWidgetInfo(it) != null
+        }
         if (ids != prefs.widgets) prefs.widgets = ids
         return ids
     }
@@ -2126,7 +2160,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun defaultWidgetSize(id: Int): WidgetSize =
-        if (NothingCards.isCard(id)) pendingCardSizes[id] ?: WidgetSize(2, 2)
+        if (NothingCards.isCard(id) || isBigFolder(id)) pendingCardSizes[id] ?: WidgetSize(2, 2)
         else widgetManager.getAppWidgetInfo(id)?.let(::widgetCells) ?: WidgetSize(1, 1)
 
     /** The provider's preferred cell span (Android 12+ targetCell*), else derived from its min size. */
