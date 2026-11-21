@@ -1,3 +1,8 @@
+## NotCustom 0.4.8-beta
+
+- Long-pressing a big folder opens its folder menu again: OPEN FOLDER, RESIZE and HOME SETTINGS. Long-press and drag still moves it
+- Removed the old corner resize button; widgets now resize with the four side handles
+
 ## NotCustom 0.4.7-beta
 
 - MAKE BIG FOLDER now says "Big folder made" instead of "Widget added to page 1"
