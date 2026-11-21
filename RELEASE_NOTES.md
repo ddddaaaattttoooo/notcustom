@@ -1,3 +1,9 @@
+## NotCustom 0.4.4-beta
+
+- Fixed the app name under the bottom row of Home icons being cut off when using 6 or more rows; rows now sit slightly closer together so every label fits
+- Icons settings: the themed icons description now sits under THEMED ICONS, and LIVE ICONS has its own line explaining what it does
+- New screenshots on the project page
+
 ## NotCustom 0.4.3-beta
 
 **Home screen**
