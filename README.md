@@ -2,6 +2,9 @@
   <img src="assets/notcustom-banner.svg" alt="NotCustom — Make home yours" width="760" />
 </p>
 
+> **NotCustom is no longer maintained.** 0.4.8-beta is the last release. The repo is archived; the APKs stay up, but there will be no more updates or fixes.
+
+
 <p align="center">
   <a href="https://github.com/ddddaaaattttoooo/notcustom/releases/tag/v0.4.8-beta"><img alt="Download NotCustom 0.4.8-beta" src="https://img.shields.io/badge/Download-NotCustom%200.4.8--beta-ed1c24?style=for-the-badge&logo=android&logoColor=white" /></a>
   <br />
